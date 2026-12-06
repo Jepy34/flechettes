@@ -454,7 +454,7 @@ function vPlay(){
     <div class="pad">${[...Array(20)].map((_,i)=>`<button data-a="num" data-s="${i+1}" class="${hot&&hot.includes(i+1)?'hot':''}">${i+1}</button>`).join('')}
     <button data-a="seg" data-s="25" data-m="1" class="w2 ${hot&&hot.includes(25)?'hot':''}" ${mul==3?'disabled':''}>Bull 25</button><button data-a="seg" data-s="25" data-m="2" class="w2 ${hot&&hot.includes(25)?'hot':''}" ${mul==3?'disabled':''}>Centre 50</button><button data-a="seg" data-s="0" data-m="1" class="ms">Raté</button></div>`;
   }else h+=`<svg class="board int" viewBox="-240 -240 480 480" role="img" aria-label="Cible : touche la zone atteinte, ou le cadre pour un raté"><rect class="frm" x="-238" y="-238" width="476" height="476" rx="26" data-s="0" data-m="1"/>${[[-205,-218],[205,-218],[-205,226],[205,226]].map(([x,y])=>`<text class="rt" x="${x}" y="${y}">RATÉ</text>`).join('')}${board(hot).replace('<circle r="200" fill="#111"/>','<circle r="200" fill="#111" data-s="0" data-m="1"/>')}</svg>`;
-  if(S.log.length)h+=`<h3>Derniers tours</h3><ul class="log">${S.log.map(l=>`<li><b>${esc(l.n)}</b> : ${esc(l.t)} = ${l.v}${l.x?' · '+esc(l.x):''}</li>`).join('')}</ul>`;
+  if(S.log.length)h+=`<h3>Derniers tours</h3><ul class="log">${S.log.slice(0,2).map(l=>`<li><b>${esc(l.n)}</b> : ${esc(l.t)} = ${l.v}${l.x?' · '+esc(l.x):''}</li>`).join('')}</ul>`;
   return h;
 }
 
