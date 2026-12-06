@@ -540,13 +540,13 @@ function vStats(){
   const rows=names.map(n=>({n,...pStats(n)})).sort((a,b)=>b.w-a.w||b.c-a.c);
   const dt=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' '+new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
   return`<h2>Statistiques</h2><p class="mut">${stats.length} partie${stats.length>1?'s':''} terminée${stats.length>1?'s':''}, enregistrées sur cet appareil.</p>
-  <div class="card"><h3 style="margin-top:0">Classement général (victoires)</h3>${(()=>{const it=rows.map(r=>({n:r.n,v:r.w+' victoire'+(r.w>1?'s':''),s:r.c+' partie'+(r.c>1?'s':'')}));return podium(it)+shareBtns(podText('Classement général des fléchettes',it),'Classement fléchettes')})()}</div>
   <div class="card"><b>Envoyer les stats à un ami</b>
    <details class="dd" id="ddst" ${shOpen.has('ddst')?'open':''}><summary><span class="mut sm">Stats</span><b>${shOn.size?SHO.filter(([k])=>shOn.has(k)).map(x=>x[1]).join(', '):'Aucune'}</b></summary>
     <div class="ddl">${SHO.map(([k,l])=>`<label><input type="checkbox" data-sh="${k}" ${shOn.has(k)?'checked':''}> ${l}</label>`).join('')}</div></details>
    <details class="dd" id="ddpl" ${shOpen.has('ddpl')?'open':''}><summary><span class="mut sm">Joueurs</span><b>${rows.every(r=>!shOff.has(r.n))?'Tous':rows.filter(r=>!shOff.has(r.n)).map(r=>esc(r.n)).join(', ')||'Aucun'}</b></summary>
     <div class="ddl">${rows.map(r=>`<label><input type="checkbox" data-sp="${esc(r.n)}" ${shOff.has(r.n)?'':'checked'}> ${esc(r.n)}</label>`).join('')}</div></details>
    ${shOn.size&&rows.some(r=>!shOff.has(r.n))?shareBtns(shareText(),'Mes stats de fléchettes').replace('<span class="mut sm">Envoyer à un ami :</span>',''):'<p class="mut sm">Coche au moins une stat et un joueur.</p>'}</div>
+  <div class="card"><h3 style="margin-top:0">Classement général (victoires)</h3>${(()=>{const it=rows.map(r=>({n:r.n,v:r.w+' victoire'+(r.w>1?'s':''),s:r.c+' partie'+(r.c>1?'s':'')}));return podium(it)+shareBtns(podText('Classement général des fléchettes',it),'Classement fléchettes')})()}</div>
   <div class="card scroll"><table class="st"><thead><tr><th>Joueur</th><th>Parties</th><th>Victoires</th><th>%</th><th>Fléchettes</th><th>Moy. X01</th><th>Meilleure volée</th><th>Meilleure finition</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td>${r.c}</td><td>${r.w}</td><td>${Math.round(r.w/r.c*100)}%</td><td>${r.nd}</td><td>${r.dts?(r.pts/r.dts*3).toFixed(1):'–'}</td><td>${r.best||'–'}</td><td>${r.co||'–'}</td></tr>`).join('')}</tbody></table></div>
   <details class="card dd" style="padding:0"><summary><span class="mut sm">?</span><b>Comment sont calculées ces stats</b></summary><div style="padding:4px 14px 10px;font-size:14.5px">
