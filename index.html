@@ -130,6 +130,15 @@ nav.tb{border-top:4px solid var(--red)}
 .br .v{font:700 18px 'Barlow Condensed';white-space:nowrap}.lg{display:flex;gap:14px;font-size:14px;margin-top:8px}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 @media(prefers-reduced-motion:no-preference){.pc.cur{transition:box-shadow .3s}.msg{animation:pop .35s}@keyframes pop{from{transform:scale(.7)}}}
 @media(max-width:600px){.top h1{font-size:28px}.top p{display:none}h2{font-size:28px}.pad button{min-height:48px;font-size:22px}}
+.camw{max-width:440px;margin:auto}.cam{position:relative;aspect-ratio:1;background:#000;border-radius:16px;overflow:hidden;border:3px solid #121212}
+.cam video,.cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(var(--z,1))}
+#camov{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:crosshair}
+#camov polyline{fill:none;stroke:rgba(255,255,255,.6);stroke-width:2.5}#camov polyline.cd,#camov polyline.ct{stroke:rgba(255,210,63,.85)}#camov line{stroke:rgba(255,255,255,.35);stroke-width:1.5}
+#camov text{fill:#fff;font:700 30px 'Barlow Condensed',sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#000;stroke-width:5px;pointer-events:none}
+#camov .mk{fill:#ffd23f;stroke:#121212;stroke-width:4}#camov .mk.cal{fill:#178a3e;stroke:#fff}#camov .mkt{fill:#121212;stroke:none;font-size:28px}
+.camtip,.camerr{position:absolute;left:8px;right:8px;top:8px;background:rgba(18,18,18,.88);color:#efe0bd;padding:8px 10px;border-radius:10px;font-size:14.5px;text-align:center;pointer-events:none}
+.camerr{top:auto;bottom:8px;background:rgba(208,32,42,.92);color:#fff;pointer-events:auto}.camerr button{margin-top:6px}
+.camb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.camb button{flex:1 1 40%}.camb button.on{background:var(--grn);color:#fff}.camhelp{margin:8px 2px 0}
 </style></head><body>
 <header class="top"><div class="in"><svg id="logo" viewBox="-200 -200 400 400" aria-hidden="true"></svg><div><h1>Fléchettes</h1><p>Choisis un jeu, entre les joueurs, l'appli compte les points.</p></div></div></header>
 <main id="app"><p>Chargement…</p></main>
@@ -330,6 +339,38 @@ function start(g,o,names){
   S={g,o,P:names.map(n=>Array.isArray(n)?{n:n.join(' & '),m:n,tk:0,nd:0}:{n,nd:0}),cur:0,rnd:1,td:[],res:null,msg:'',log:[],t0:Date.now()};
   S.P.forEach((p,i)=>G[g].init(S,p,i));G[g].ts&&G[g].ts(S,S.P[0]);H=[];mul=1;view='play';showRules=false;ask='';save();render();
 }
+/* ---------- caméra ---------- */
+let camStream=null,camPend=false,camShot=null,camErr='',camStep=-1,camTmp=[],camMarks=[],camZoom=ls.get('fl-camz',1),camCal=ls.get('fl-cal',null);
+const RR=[6.35,15.9,99,107,162,170];
+function calOf(){return camCal||{c:[500,500],a:[500,170],b:[830,500]}}
+function camUV(){const k=calOf();return[k,[(k.b[0]-k.c[0])/170,(k.b[1]-k.c[1])/170],[(k.a[0]-k.c[0])/170,(k.a[1]-k.c[1])/170]]}
+function b2s(x,y){const[k,u,v]=camUV();return[k.c[0]+x*u[0]+y*v[0],k.c[1]+x*u[1]+y*v[1]]}
+function s2b(px,py){const[k,u,v]=camUV(),det=u[0]*v[1]-u[1]*v[0]||1,dx=px-k.c[0],dy=py-k.c[1];return[(dx*v[1]-dy*v[0])/det,(u[0]*dy-u[1]*dx)/det]}
+function segAt(x,y){const r=Math.hypot(x,y);if(r>170)return[0,1];if(r<=6.35)return[25,2];if(r<=15.9)return[25,1];
+  const ang=((Math.atan2(x,y)*180/Math.PI)+9+720)%360,n=ORD[Math.floor(ang/18)%20];return[n,r>=162?2:r>=99&&r<=107?3:1]}
+function camOverlay(){const P=(x,y)=>b2s(x,y).map(v=>v.toFixed(1));let h='';
+  RR.forEach((r,i)=>{const pts=[];for(let t=0;t<=72;t++){const a=t*5*Math.PI/180;pts.push(P(r*Math.sin(a),r*Math.cos(a)).join(','))}h+=`<polyline points="${pts.join(' ')}" class="${i>=4?'cd':i>=2?'ct':'cb'}"/>`});
+  for(let i=0;i<20;i++){const a=(i*18-9)*Math.PI/180,c=i*18*Math.PI/180,[x1,y1]=P(15.9*Math.sin(a),15.9*Math.cos(a)),[x2,y2]=P(170*Math.sin(a),170*Math.cos(a)),[tx,ty]=P(190*Math.sin(c),190*Math.cos(c));
+    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text x="${tx}" y="${ty}">${ORD[i]}</text>`}
+  camMarks.forEach(([x,y],i)=>h+=`<circle class="mk" cx="${x}" cy="${y}" r="20"/><text class="mkt" x="${x}" y="${y}">${i+1}</text>`);
+  camTmp.forEach(([x,y])=>h+=`<circle class="mk cal" cx="${x}" cy="${y}" r="11"/>`);
+  return h}
+function camTap(px,py){
+  if(camStep>=0){camTmp.push([px,py]);camStep++;if(camStep>2){camCal={c:camTmp[0],a:camTmp[1],b:camTmp[2]};ls.set('fl-cal',camCal);camStep=-1;camTmp=[]}render();return}
+  if(!S||S.res)return;const[x,y]=s2b(px,py),[sg,m]=segAt(x,y);camMarks.push([px,py]);throwD(sg,m);
+  if(S&&!S.td.length&&camShot){camShot=null;render()}}
+function camStop(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
+function camSync(){
+  const want=view=='play'&&mode=='cam'&&S&&!S.res&&!document.hidden;if(!want){camStop();return}
+  const v=document.getElementById('camv');if(!v)return;
+  if(camStream){if(v.srcObject!==camStream){v.srcObject=camStream;v.play().catch(()=>{})}return}
+  if(camErr||camPend)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camErr='Caméra non disponible ici. Ouvre l’appli installée sur le téléphone.';render();return}
+  camPend=true;navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
+   .then(st=>{camPend=false;camStream=st;camSync()})
+   .catch(e=>{camPend=false;camErr='Impossible d’ouvrir la caméra ('+(e&&e.name||'erreur')+'). Autorise la caméra pour cette appli dans les réglages du téléphone.';render()})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)camStop();else if(view=='play'&&mode=='cam')camSync()});
+
 function throwD(s,m){
   if(!S||S.res)return;H.push(JSON.stringify(S));S.msg='';
   const g=G[S.g],p=S.P[S.cur],d={s,m,v:s*m};S.td.push(d);p.nd=(p.nd||0)+1;mem(p).nd++;
@@ -448,8 +489,12 @@ function vPlay(){
   h+=`<div class="now"><div class="hd1"><span class="who">À toi, ${esc(who(p))}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
    <div class="slots">${[0,1,2].map(i=>`<div>${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
    ${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
-  h+=`<div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button></div>`;
-  if(mode=='pad'){
+  h+=`<div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button><button data-a="mode" data-v="cam" class="${mode=='cam'?'on':''}">📷 Caméra</button></div>`;
+  if(mode=='cam'){if(camMarks.length>S.td.length)camMarks.length=S.td.length;
+    h+=`<div class="camw"><div class="cam" style="--z:${camZoom}">${camShot?`<img src="${camShot}" alt="Photo figée de la cible">`:`<video id="camv" playsinline muted autoplay></video>`}<svg id="camov" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Touche l'endroit où la fléchette est plantée">${camOverlay()}</svg>${camStep>=0?`<div class="camtip">${['Calage 1/3 : touche le centre de la cible','Calage 2/3 : touche le haut du double 20 (bord extérieur)','Calage 3/3 : touche le bord extérieur du double 6 (à droite)'][camStep]}</div>`:''}${camErr?`<div class="camerr">${esc(camErr)}<br><button data-a="camretry">Réessayer</button></div>`:''}</div>
+    <div class="camb"><button data-a="camshot" class="${camShot?'':'pri'}">${camShot?'▶ Image en direct':'📸 Figer l’image'}</button><button data-a="camcal" class="${camStep>=0?'on':''}">🎯 Caler la cible</button><button data-a="camz">🔍 Zoom ${camZoom}×</button><button data-a="seg" data-s="0" data-m="1" class="ms">Raté</button></div>
+    <p class="mut sm camhelp">Pose ou tiens le téléphone face à la cible. Cale la cible une fois avec 🎯 (3 touches), puis touche sur l’image l’endroit de chaque fléchette : les points sont comptés tout seuls. Fige l’image pour viser plus précisément. Après la 3e fléchette, l’image repasse en direct.</p></div>`;
+  }else if(mode=='pad'){
     h+=`<div class="mul">${[[1,'Simple'],[2,'Double'],[3,'Triple']].map(([m,l])=>`<button data-a="mul" data-m="${m}" class="${mul==m?'on':''}">${l}</button>`).join('')}</div>
     <div class="pad">${[...Array(20)].map((_,i)=>`<button data-a="num" data-s="${i+1}" class="${hot&&hot.includes(i+1)?'hot':''}">${i+1}</button>`).join('')}
     <button data-a="seg" data-s="25" data-m="1" class="w2 ${hot&&hot.includes(25)?'hot':''}" ${mul==3?'disabled':''}>Bull 25</button><button data-a="seg" data-s="25" data-m="2" class="w2 ${hot&&hot.includes(25)?'hot':''}" ${mul==3?'disabled':''}>Centre 50</button><button data-a="seg" data-s="0" data-m="1" class="ms">Raté</button></div>`;
@@ -565,7 +610,7 @@ function vStats(){
   <p>${ask=='reset'?`<button class="dan" data-a="resetok">Oui, effacer les stats de tous les joueurs</button> <button data-a="quitno">Annuler</button>`:`<button data-a="reset">Effacer toutes les statistiques</button>`}</p>`}
 
 function render(){
-  const a=$('#app');a.innerHTML=view=='setup'?vSetup():view=='play'?vPlay():view=='players'?vPlayers():view=='stats'?vStats():vGames();nav();
+  const a=$('#app');a.innerHTML=view=='setup'?vSetup():view=='play'?vPlay():view=='players'?vPlayers():view=='stats'?vStats():vGames();nav();camSync();
 }
 
 /* ---------- événements ---------- */
@@ -577,6 +622,7 @@ $('#app').addEventListener('change',e=>{const t=e.target;if(t.id=='rnd')setup.rn
   if(t.dataset.sel!=null){const i=+t.dataset.sel;setup.names[i]=t.value=='__new'?'':t.value;render();if(t.value=='__new'){const f=document.querySelector(`.names input[data-i="${i}"]`);f&&f.focus()}}});
 $('#app').addEventListener('submit',e=>{e.preventDefault();const i=$('#newp');if(i&&i.value.trim()){addRoster(i.value);render();$('#newp').focus()}});
 document.addEventListener('click',e=>{
+  const co=e.target.closest('#camov');if(co){const r=co.getBoundingClientRect();camTap((e.clientX-r.left)/r.width*1000,(e.clientY-r.top)/r.height*1000);return}
   const sg=e.target.closest('.board.int [data-s]');if(sg){throwD(+sg.dataset.s,+sg.dataset.m);return}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,d=b.dataset;
   if(a=='nav'){view=d.v;ask='';copied=false;showRules=false;render();window.scrollTo(0,0)}
@@ -594,6 +640,10 @@ document.addEventListener('click',e=>{
   else if(a=='mul'){mul=mul==+d.m?1:+d.m;render()}
   else if(a=='num')throwD(+d.s,mul);
   else if(a=='seg')throwD(+d.s,+d.m);
+  else if(a=='camshot'){if(camShot){camShot=null;render()}else{const v=$('#camv');if(v&&v.videoWidth){const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);camShot=c.toDataURL('image/jpeg',.85);render()}}}
+  else if(a=='camcal'){if(camStep>=0){camStep=-1;camTmp=[]}else{camStep=0;camTmp=[]}render()}
+  else if(a=='camz'){const z0=camZoom;camZoom=camZoom>=3?1:camZoom+1;ls.set('fl-camz',camZoom);if(camCal){const f=p=>[500+(p[0]-500)*camZoom/z0,500+(p[1]-500)*camZoom/z0];camCal={c:f(camCal.c),a:f(camCal.a),b:f(camCal.b)};ls.set('fl-cal',camCal)}render()}
+  else if(a=='camretry'){camErr='';render()}
   else if(a=='mode'){mode=d.v;ls.set('fl-mode',mode);render()}
   else if(a=='voix'){voix=!voix;ls.set('fl-voix',voix);if(voix)dire('Voix activée');else try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vonoff'){voix=!voix;ls.set('fl-voix',voix);if(!voix)try{speechSynthesis.cancel()}catch(e){}render()}
