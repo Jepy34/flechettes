@@ -107,7 +107,6 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .pad button{font:700 24px "Barlow Condensed";min-height:52px;background:var(--card);border:1px solid var(--line)}
 .pad button.hot{border:2px solid var(--grn);background:var(--soft)}
 .pad .w2{grid-column:span 2}.pad .ms{grid-column:span 1;font-size:18px}
-.bwrap{position:relative;max-width:440px;margin:auto}.modrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}.modrow .tabs{margin:0;flex:none;flex-wrap:nowrap}.lastrow{flex:1;min-width:0;text-align:center}.lastov{display:inline-block;text-align:left;margin:0;max-width:100%;background:#121212;color:#efe0bd;border-radius:10px;padding:6px 9px;font-size:12.5px;line-height:1.3;pointer-events:none}.lastov>b{display:block;font-size:11px;opacity:.75;text-transform:none}.lastov div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .board{width:100%;max-width:440px;display:block;margin:auto;touch-action:manipulation}
 .board .sg{stroke:#bbb;stroke-width:.7}.board.int [data-s]{cursor:pointer}.board.int [data-s]:hover{filter:brightness(1.35)}
 .board .frm{fill:#d9c49a;stroke:#121212;stroke-width:4}.board .frm:hover{filter:brightness(.92)!important}.board text.rt{fill:#5e4a26;font-size:20px;letter-spacing:.5px}
@@ -449,13 +448,13 @@ function vPlay(){
   h+=`<div class="now"><div class="hd1"><span class="who">À toi, ${esc(who(p))}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
    <div class="slots">${[0,1,2].map(i=>`<div>${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
    ${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
-  h+=`<div class="modrow"><div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button></div>`;
-  h+=`<div class="lastrow">${S.log.length?`<div class="lastov"><b>Derniers tours</b>${S.log.slice(0,2).map(l=>`<div>• <b>${esc(l.n)}</b> : ${esc(l.t)} = ${l.v}${l.x?' · '+esc(l.x):''}</div>`).join('')}</div>`:''}</div></div>`;
+  h+=`<div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button></div>`;
   if(mode=='pad'){
     h+=`<div class="mul">${[[1,'Simple'],[2,'Double'],[3,'Triple']].map(([m,l])=>`<button data-a="mul" data-m="${m}" class="${mul==m?'on':''}">${l}</button>`).join('')}</div>
     <div class="pad">${[...Array(20)].map((_,i)=>`<button data-a="num" data-s="${i+1}" class="${hot&&hot.includes(i+1)?'hot':''}">${i+1}</button>`).join('')}
     <button data-a="seg" data-s="25" data-m="1" class="w2 ${hot&&hot.includes(25)?'hot':''}" ${mul==3?'disabled':''}>Bull 25</button><button data-a="seg" data-s="25" data-m="2" class="w2 ${hot&&hot.includes(25)?'hot':''}" ${mul==3?'disabled':''}>Centre 50</button><button data-a="seg" data-s="0" data-m="1" class="ms">Raté</button></div>`;
-  }else h+=`<div class="bwrap"><svg class="board int" viewBox="-240 -240 480 480" role="img" aria-label="Cible : touche la zone atteinte, ou le cadre pour un raté"><rect class="frm" x="-238" y="-238" width="476" height="476" rx="26" data-s="0" data-m="1"/>${[[-205,-218],[205,-218],[-205,226],[205,226]].map(([x,y])=>`<text class="rt" x="${x}" y="${y}">RATÉ</text>`).join('')}${board(hot).replace('<circle r="200" fill="#111"/>','<circle r="200" fill="#111" data-s="0" data-m="1"/>')}</svg></div>`;
+  }else h+=`<svg class="board int" viewBox="-240 -240 480 480" role="img" aria-label="Cible : touche la zone atteinte, ou le cadre pour un raté"><rect class="frm" x="-238" y="-238" width="476" height="476" rx="26" data-s="0" data-m="1"/>${[[-205,-218],[205,-218],[-205,226],[205,226]].map(([x,y])=>`<text class="rt" x="${x}" y="${y}">RATÉ</text>`).join('')}${board(hot).replace('<circle r="200" fill="#111"/>','<circle r="200" fill="#111" data-s="0" data-m="1"/>')}</svg>`;
+  if(S.log.length)h+=`<h3>Derniers tours</h3><ul class="log">${S.log.slice(0,2).map(l=>`<li><b>${esc(l.n)}</b> : ${esc(l.t)} = ${l.v}${l.x?' · '+esc(l.x):''}</li>`).join('')}</ul>`;
   return h;
 }
 
