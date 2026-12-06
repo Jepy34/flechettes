@@ -82,7 +82,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 /* partie */
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.bar h2{font-size:26px;margin:0}.vx{min-height:36px;padding:2px 10px;font-size:18px;background:var(--soft)}
+.bar h2{font-size:26px;margin:0}.bar h2 .gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212;padding:0 7px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bar h2 .dim{opacity:.45}.vx{min-height:36px;padding:2px 10px;font-size:18px;background:var(--soft)}
 .tag{background:var(--soft);border-radius:99px;padding:2px 10px;font-size:14px;font-weight:600}
 .pl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pc{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:4px 10px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}.pc .num{grid-column:2;grid-row:1/span 3;text-align:right}
@@ -436,7 +436,7 @@ function vPlay(){
   if(!S)return`<div class="empty"><svg viewBox="-200 -200 400 400">${board()}</svg><h2>Aucune partie en cours</h2><p class="mut">Choisis un jeu pour commencer.</p><button class="pri" data-a="nav" data-v="games">Choisir un jeu</button></div>`;
   const g=G[S.g],p=S.P[S.cur],R=g.R&&g.R(S),hot=g.hot?g.hot(S,p):null;
   const cards=g.table?g.table(S):`<div class="pl">${S.P.map((q,i)=>`<div class="pc ${i==S.cur&&!S.res?'cur':''} ${q.out?'out':''}"><div class="nm">${esc(q.n)}</div>${q.m?`<div class="sb">Lance : ${esc(who(q))}</div>`:''}<div class="num">${g.main(q,S)}</div><div class="sb">${esc(g.sub(q,S))}</div></div>`).join('')}</div>`;
-  let h=`<div class="bar"><h2>${g.n}</h2><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
+  let h=`<div class="bar"><h2>${S.g=='x01'&&S.o&&S.o.st?g.n.split(' / ').map(v=>v==String(S.o.st)?`<span class="gold">${v}</span>`:`<span class="dim">${v}</span>`).join(' / '):g.n}</h2><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
   if(ask=='quit')h+=`<div class="card row"><b class="sp">Abandonner cette partie ?</b><button class="dan" data-a="quitok">Oui, abandonner</button><button data-a="quitno">Non</button></div>`;
   if(showRules)h+=`<div class="card rules"><b>Règle</b>${rulesBox(S.g)}</div>`;
   h+=cards;
