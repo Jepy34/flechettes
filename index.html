@@ -339,11 +339,9 @@ function throwD(s,m){
 let voix=ls.get('fl-voix',true),vF=null,vName=ls.get('fl-vname','');
 const FEM=/am[eé]lie|audrey|aur[eé]lie|marie|virginie|julie|hortense|l[eé]a|denise|c[eé]line|chantal|eloise|[eé]lo[iï]se|vivienne|google fran|female|femme|fr-fr-x-(frc|vlf|fra)/i;
 function frVoices(){try{return speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang))}catch(e){return[]}}
-function pickVoice(){try{const vs=frVoices();if(!vs.length)return null;if(vName){const c=vs.find(v=>v.name==vName);if(c)return c}
-  const fem=/am[eé]lie|audrey|aur[eé]lie|marie|virginie|julie|hortense|l[eé]a|denise|c[eé]line|chantal|google fran|female|femme/i,mal=/thomas|nicolas|paul|henri|daniel|jacques|claude|mathieu|male/i;
-  return vs.find(v=>fem.test(v.name)&&/fr-FR/i.test(v.lang))||vs.find(v=>fem.test(v.name))||vs.find(v=>!mal.test(v.name)&&/fr-FR/i.test(v.lang))||vs.find(v=>!mal.test(v.name))||vs[0]}catch(e){return null}}
-try{speechSynthesis.onvoiceschanged=()=>{vF=pickVoice();if(ask=='voix')render()}}catch(e){}
-function dire(t,force){if(!voix&&!force)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);vF=pickVoice()||vF;if(vF){u.voice=vF;u.lang=vF.lang}else u.lang='fr-FR';u.rate=0.88;u.pitch=1.12;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function pickVoice(){const vs=frVoices();return vs.find(v=>/thomas/i.test(v.name))||vs.find(v=>/fr-FR/i.test(v.lang))||vs[0]||null}
+try{speechSynthesis.onvoiceschanged=()=>{vF=pickVoice();0}}catch(e){}
+function dire(t,force){if(!voix&&!force)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);vF=pickVoice()||vF;if(vF){u.voice=vF;u.lang=vF.lang}else u.lang='fr-FR';u.rate=0.95;u.pitch=1;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 function annonce(note,p){const t=sum(S.td);
   if(S.res){const w=S.res.w.map(i=>S.P[i].n);dire(w.length?(w.length>1?'Égalité ! ':'Bravo ')+w.join(' et ')+(w.length>1?'':', tu as gagné !'):'Partie terminée');return}
   if(note=='bust'){dire('Bust… dommage');return}
@@ -439,10 +437,6 @@ function vPlay(){
   const g=G[S.g],p=S.P[S.cur],R=g.R&&g.R(S),hot=g.hot?g.hot(S,p):null;
   const cards=g.table?g.table(S):`<div class="pl">${S.P.map((q,i)=>`<div class="pc ${i==S.cur&&!S.res?'cur':''} ${q.out?'out':''}"><div class="nm">${esc(q.n)}</div>${q.m?`<div class="sb">Lance : ${esc(who(q))}</div>`:''}<div class="num">${g.main(q,S)}</div><div class="sb">${esc(g.sub(q,S))}</div></div>`).join('')}</div>`;
   let h=`<div class="bar"><h2>${g.n}</h2><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
-  if(ask=='voix'){const vs=frVoices(),cur=pickVoice();h+=`<div class="card"><div class="row"><b class="sp">Voix des scores</b><button data-a="vonoff" class="${voix?'pri':''}">${voix?'Activée':'Coupée'}</button></div>
-   ${vs.length?`<label class="mut sm" for="vsel" style="display:block;margin:8px 0 4px">Choisis une voix (♀ = voix de femme)</label><select id="vsel">${vs.slice().sort((a,b)=>FEM.test(b.name)-FEM.test(a.name)).map(v=>`<option value="${esc(v.name)}" ${cur&&cur.name==v.name?'selected':''}>${FEM.test(v.name)?'♀ ':''}${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>`:'<p class="mut sm">Aucune voix française trouvée sur cet appareil.</p>'}
-   <div class="row" style="margin-top:8px"><button data-a="vtest">▶ Tester</button><button data-a="quitno">Fermer</button></div>
-   <p class="mut sm" style="margin:8px 0 0">Pas de voix de femme dans la liste ? Sur iPhone : Réglages → Accessibilité → Contenu énoncé → Voix → Français, et télécharge Audrey ou Amélie. Sur Android : Paramètres → Synthèse vocale → Google, voix française.</p></div>`}
   if(ask=='quit')h+=`<div class="card row"><b class="sp">Abandonner cette partie ?</b><button class="dan" data-a="quitok">Oui, abandonner</button><button data-a="quitno">Non</button></div>`;
   if(showRules)h+=`<div class="card rules"><b>Règle</b>${rulesBox(S.g)}</div>`;
   h+=cards;
@@ -577,8 +571,7 @@ $('#app').addEventListener('input',e=>{const t=e.target;if(t.dataset.i!=null&&se
 $('#app').addEventListener('toggle',e=>{const t=e.target;if(t.id=='rdet')showRules=t.open;if(t.id=='ddst'||t.id=='ddpl')t.open?shOpen.add(t.id):shOpen.delete(t.id)},true);
 $('#app').addEventListener('change',e=>{const t=e.target;if(t.id=='rnd')setup.rnd=t.checked;if(t.id=='mix')setup.mix=t.checked;
   if(t.dataset.sh){t.checked?shOn.add(t.dataset.sh):shOn.delete(t.dataset.sh);render()}
-  if(t.id=='vsel'){vName=t.value;ls.set('fl-vname',vName);vF=pickVoice();dire('Soixante points. Bien joué !',true)}
-  if(t.dataset.sp!=null){t.checked?shOff.delete(t.dataset.sp):shOff.add(t.dataset.sp);render()}
+    if(t.dataset.sp!=null){t.checked?shOff.delete(t.dataset.sp):shOff.add(t.dataset.sp);render()}
   if(t.dataset.sel!=null){const i=+t.dataset.sel;setup.names[i]=t.value=='__new'?'':t.value;render();if(t.value=='__new'){const f=document.querySelector(`.names input[data-i="${i}"]`);f&&f.focus()}}});
 $('#app').addEventListener('submit',e=>{e.preventDefault();const i=$('#newp');if(i&&i.value.trim()){addRoster(i.value);render();$('#newp').focus()}});
 document.addEventListener('click',e=>{
@@ -600,7 +593,7 @@ document.addEventListener('click',e=>{
   else if(a=='num')throwD(+d.s,mul);
   else if(a=='seg')throwD(+d.s,+d.m);
   else if(a=='mode'){mode=d.v;ls.set('fl-mode',mode);render()}
-  else if(a=='voix'){ask=ask=='voix'?'':'voix';render()}
+  else if(a=='voix'){voix=!voix;ls.set('fl-voix',voix);if(voix)dire('Voix activée');else try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vonoff'){voix=!voix;ls.set('fl-voix',voix);if(!voix)try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vtest'){dire('Soixante points. Bien joué !',true)}
   else if(a=='undo')undo();
