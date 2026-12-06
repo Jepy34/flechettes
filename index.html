@@ -470,15 +470,17 @@ function pStats(n){const o={c:0,w:0,nd:0,pts:0,dts:0,best:0,co:0,by:{}};
 let shareSel='',copied=false;
 const grp=r=>{const o=[];r.pl.forEach(p=>{const k=p.t||p.n;if(!o.some(x=>x.n==k)){let sc=p.sc;if(r.g=='x01'&&/^\d+$/.test(sc))sc=sc=='0'?'gagné':'restait '+sc+' point'+(+sc>1?'s':'')+' à faire';o.push({n:k,w:p.w,sc})}});const dir=(G[r.g]||{}).dir,num=x=>{if(/élimin/.test(x.sc))return dir=='min'?1e9:-1e9;const m=String(x.sc).match(/-?\d+/);return m?+m[0]:(dir=='min'?1e9:-1e9)};return o.sort((a,b)=>b.w-a.w||(dir=='min'?num(a)-num(b):num(b)-num(a)))};
 function shareRows(sel){return[...new Set(stats.flatMap(r=>r.pl.map(p=>p.n)))].filter(n=>!sel||n==sel).map(n=>({n,...pStats(n)})).sort((a,b)=>b.w-a.w||b.c-a.c)}
-const SHO=[['cl','Classement'],['vi','Victoires'],['dp','Dernières parties']];
+const SHO=[['cl','Classement général'],['ta','Tableau (parties, victoires, %, fléchettes)'],['mo','Moyenne X01'],['re','Meilleure volée et finition'],['vi','Victoires et défaites'],['vj','Victoires par jeu'],['dp','Dernières parties']];
 let shOn=new Set(['cl','vi']),shOff=new Set(),shOpen=new Set();
 function shareText(){
   const rows=shareRows('').filter(r=>!shOff.has(r.n)),L=['🎯 Stats fléchettes'],md=['🥇','🥈','🥉'];
   if(shOn.has('cl')){L.push('','🏆 Classement');rows.forEach((r,i)=>L.push(`${md[i]||(i+1)+'.'} ${r.n} — ${r.w} victoire${r.w>1?'s':''}`));if(rows.length>1)L.push('🍻 '+rows[rows.length-1].n+' paie l’apéro !')}
-  if(shOn.has('vi')){L.push('','📊 Victoires');rows.forEach(r=>L.push(`${r.n} : ${r.w}/${r.c} `+'🟩'.repeat(r.w>0?Math.max(1,Math.round(r.w/r.c*5)):0)+'🟥'.repeat(r.c>r.w?Math.max(1,5-Math.round(r.w/r.c*5)):0)))}
   const xs=rows.filter(r=>r.dts);
+  if(shOn.has('ta')){L.push('','📋 Tableau');rows.forEach(r=>L.push(`${r.n} : ${r.c} partie${r.c>1?'s':''}, ${r.w} victoire${r.w>1?'s':''} (${Math.round(r.w/r.c*100)} %), ${r.nd} fléchettes`))}
   if(shOn.has('mo')&&xs.length){L.push('','🎯 Moyenne X01 (3 fléchettes)');xs.forEach(r=>L.push(`${r.n} : ${(r.pts/r.dts*3).toFixed(1)}`))}
   if(shOn.has('re')&&xs.length){L.push('','📌 Records');xs.forEach(r=>L.push(`${r.n} : meilleure volée ${r.best||'–'}, finition ${r.co||'–'}`))}
+  if(shOn.has('vi')){L.push('','📊 Victoires et défaites');rows.forEach(r=>L.push(`${r.n} : ${r.w}/${r.c} `+'🟩'.repeat(r.w>0?Math.max(1,Math.round(r.w/r.c*5)):0)+'🟥'.repeat(r.c>r.w?Math.max(1,5-Math.round(r.w/r.c*5)):0)))}
+  if(shOn.has('vj')){const gk=Object.keys(G).filter(k=>stats.some(x=>x.g==k));L.push('','🎲 Victoires par jeu');rows.forEach(r=>{const t=gk.filter(k=>r.by[k]).map(k=>(k=='x01'?'X01':G[k].n)+' '+r.by[k].w+'/'+r.by[k].n);if(t.length)L.push(`${r.n} : ${t.join(', ')}`)})}
   if(shOn.has('dp')){const nm=new Set(rows.map(r=>r.n)),rec=stats.filter(r=>r.pl.some(p=>nm.has(p.n))).slice(0,3);if(rec.length){L.push('','🕑 Dernières parties');rec.forEach(r=>L.push('- '+r.lbl+' : '+grp(r).map(p=>(p.w?'🏆 ':'')+p.n+(p.sc?' '+p.sc:'')).join(' · ')))}}
   L.push('',blague(rows.length>1?rows[rows.length-1].n:''));
   return L.join('\n');
@@ -541,7 +543,7 @@ function vStats(){
   const dt=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' '+new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
   return`<h2>Statistiques</h2><p class="mut">${stats.length} partie${stats.length>1?'s':''} terminée${stats.length>1?'s':''}, enregistrées sur cet appareil.</p>
   <div class="card"><b>Envoyer les stats à un ami</b>
-   <details class="dd" id="ddst" ${shOpen.has('ddst')?'open':''}><summary><span class="mut sm">Stats</span><b>${shOn.size?SHO.filter(([k])=>shOn.has(k)).map(x=>x[1]).join(', '):'Aucune'}</b></summary>
+   <details class="dd" id="ddst" ${shOpen.has('ddst')?'open':''}><summary><span class="mut sm">Stats</span><b>${shOn.size==SHO.length?'Toutes':shOn.size>2?shOn.size+' stats cochées':shOn.size?SHO.filter(([k])=>shOn.has(k)).map(x=>x[1].replace(/ \(.*/,'')).join(', '):'Aucune'}</b></summary>
     <div class="ddl">${SHO.map(([k,l])=>`<label><input type="checkbox" data-sh="${k}" ${shOn.has(k)?'checked':''}> ${l}</label>`).join('')}</div></details>
    <details class="dd" id="ddpl" ${shOpen.has('ddpl')?'open':''}><summary><span class="mut sm">Joueurs</span><b>${rows.every(r=>!shOff.has(r.n))?'Tous':rows.filter(r=>!shOff.has(r.n)).map(r=>esc(r.n)).join(', ')||'Aucun'}</b></summary>
     <div class="ddl">${rows.map(r=>`<label><input type="checkbox" data-sp="${esc(r.n)}" ${shOff.has(r.n)?'':'checked'}> ${esc(r.n)}</label>`).join('')}</div></details>
