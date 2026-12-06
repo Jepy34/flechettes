@@ -616,4 +616,4 @@ document.addEventListener('click',e=>{
 render();
 try{document.fonts.load('700 40px "Barlow Condensed"').then(()=>{if(view=='stats')render()})}catch(e){}
 }
-</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
+</script><script>if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}</script></body></html>
