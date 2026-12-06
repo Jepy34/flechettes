@@ -343,7 +343,7 @@ function pickVoice(){try{const vs=frVoices();if(!vs.length)return null;if(vName)
   const fem=/am[eé]lie|audrey|aur[eé]lie|marie|virginie|julie|hortense|l[eé]a|denise|c[eé]line|chantal|google fran|female|femme/i,mal=/thomas|nicolas|paul|henri|daniel|jacques|claude|mathieu|male/i;
   return vs.find(v=>fem.test(v.name)&&/fr-FR/i.test(v.lang))||vs.find(v=>fem.test(v.name))||vs.find(v=>!mal.test(v.name)&&/fr-FR/i.test(v.lang))||vs.find(v=>!mal.test(v.name))||vs[0]}catch(e){return null}}
 try{speechSynthesis.onvoiceschanged=()=>{vF=pickVoice();if(ask=='voix')render()}}catch(e){}
-function dire(t,force){if(!voix&&!force)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);vF=pickVoice()||vF;if(vF)u.voice=vF;u.lang='fr-FR';u.rate=0.88;u.pitch=1.12;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function dire(t,force){if(!voix&&!force)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);vF=pickVoice()||vF;if(vF){u.voice=vF;u.lang=vF.lang}else u.lang='fr-FR';u.rate=0.88;u.pitch=1.12;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 function annonce(note,p){const t=sum(S.td);
   if(S.res){const w=S.res.w.map(i=>S.P[i].n);dire(w.length?(w.length>1?'Égalité ! ':'Bravo ')+w.join(' et ')+(w.length>1?'':', tu as gagné !'):'Partie terminée');return}
   if(note=='bust'){dire('Bust… dommage');return}
