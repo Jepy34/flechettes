@@ -96,9 +96,9 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .ct th{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct th.cur{color:var(--grn);box-shadow:inset 0 -3px var(--grn)}
 .ct td.n{font:700 22px "Barlow Condensed";background:var(--soft);width:56px}.ct tr.dead td{opacity:.35}
 .ct .mk{font:700 24px "Barlow Condensed";color:var(--grn)}.ct .tot td{font:700 26px "Barlow Condensed"}
-.now{background:var(--hd);color:var(--cr);border-left:6px solid var(--grn);border-radius:14px;padding:12px 16px;margin:12px 0;display:grid;gap:6px}
-.now .who{font:700 28px "Barlow Condensed"}.now .tg{font-size:17px;opacity:.9}
-.slots{display:flex;gap:8px}.slots div{flex:1;background:rgba(239,224,189,.14);border-radius:8px;text-align:center;padding:6px;font:700 22px "Barlow Condensed";min-height:42px}
+.now{background:var(--hd);color:var(--cr);border-left:6px solid var(--grn);border-radius:12px;padding:8px 12px;margin:10px 0;display:grid;gap:5px}.hd1{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.now .who{font:700 24px "Barlow Condensed"}.now .tg{font-size:15px;opacity:.85}
+.slots{display:flex;gap:8px}.slots div{flex:1;background:rgba(239,224,189,.14);border-radius:7px;text-align:center;padding:2px 4px;font:700 20px "Barlow Condensed";min-height:32px}
 .hint{color:#5fd683;font-weight:600}.msg{background:var(--red);color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;justify-self:start}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
 .mul{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
@@ -445,7 +445,7 @@ function vPlay(){
     ${(()=>{const it=rk.map(({p})=>({n:p.n,v:S.g=='x01'?(p.sc===0?'Gagné':fmtSc('x01',p)):fmtSc(S.g,p),s:g.sub(p,S)}));const pi=it.map((x,i)=>({...x,v:S.g=='x01'?x.v:String(g.main(rk[i].p,S))}));return shareBtns(podText('Résultat de la partie : '+(S.g=='x01'?S.o.st:g.n),it),'Résultat fléchettes')+podium(pi)})()}
     <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-a="again">Rejouer</button><button data-a="nav" data-v="games">Autre jeu</button><button data-a="nav" data-v="stats">Statistiques</button></div></div>`}
   const hint=g.hint?g.hint(S,p):'';
-  h+=`<div class="now"><div class="who">À toi, ${esc(who(p))}</div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}<div class="tg">${esc(g.tgt(S,p))}</div>
+  h+=`<div class="now"><div class="hd1"><span class="who">À toi, ${esc(who(p))}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
    <div class="slots">${[0,1,2].map(i=>`<div>${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
    ${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
   h+=`<div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button></div>`;
