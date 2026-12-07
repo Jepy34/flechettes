@@ -534,27 +534,32 @@ function shareText(){
   return L.join('\n');
 }
 let phMsg='';
-function podImg(){const rows=shareRows('').filter(r=>!shOff.has(r.n)),W=1080,more=Math.max(0,rows.length-3),H=1020+more*70+(rows.length>1?150:0);
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  const F=(w,z)=>`${w} ${z}px "Barlow Condensed", Barlow, sans-serif`;
-  c.fillStyle='#efe2c2';c.fillRect(0,0,W,H);c.fillStyle='#121212';c.fillRect(0,0,W,130);
-  c.fillStyle='#d0202a';c.fillRect(0,130,W,10);c.fillStyle='#178a3e';c.fillRect(0,140,W,10);
-  c.fillStyle='#efe0bd';c.font=F(700,58);c.fillText('🎯 Classement général',48,85);
-  c.font=F(500,30);c.textAlign='right';c.fillText(new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}),W-48,85);
-  c.textAlign='center';c.fillStyle='#121212';c.font=F(600,40);c.fillText('Victoires',W/2,225);
-  const M=[['#e3b23c','#a8770e'],['#c9cdd2','#80868d'],['#c98a4b','#8a5426']],SH=[330,240,170],SC=['#178a3e','#121212','#1f5fbf'],base=860,cw=300;
+function podImg(){const rows=shareRows(''),k=3,W=380,P=14,cw=(W-2*P-16)/3,SH=[150,110,80],rest=rows.slice(3),
+  CH=54+4+22+4+22+4+150,hasA=rows.length>1,Hh=P+30+14+CH+8+rest.length*28+(hasA?84:0)+P;
+  const cv=document.createElement('canvas');cv.width=W*k;cv.height=Hh*k;const c=cv.getContext('2d');c.scale(k,k);
+  const BC=(w,z)=>`${w} ${z}px "Barlow Condensed", sans-serif`,BA=(w,z)=>`${w} ${z}px Barlow, sans-serif`;
+  const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r[0],y);c.lineTo(x+w-r[1],y);c.quadraticCurveTo(x+w,y,x+w,y+r[1]);c.lineTo(x+w,y+h-r[2]);c.quadraticCurveTo(x+w,y+h,x+w-r[2],y+h);c.lineTo(x+r[3],y+h);c.quadraticCurveTo(x,y+h,x,y+h-r[3]);c.lineTo(x,y+r[0]);c.quadraticCurveTo(x,y,x+r[0],y);c.closePath()};
   const fit=(t,mw)=>{let u=t;while(c.measureText(u).width>mw&&u.length>3)u=u.slice(0,-2);return u==t?t:u+'…'};
-  [[1,W/2-cw-10],[0,W/2],[2,W/2+cw+10]].forEach(([i,x])=>{const r=rows[i];if(!r)return;const top=base-SH[i];
-    c.fillStyle=SC[i];c.fillRect(x-cw/2,top,cw,SH[i]);c.fillStyle=i==1?'#efe0bd':'#fff';c.font=F(700,120);c.fillText(i+1,x,top+SH[i]/2+42);
-    c.fillStyle='#121212';c.font=F(600,34);c.fillText(r.w+' victoire'+(r.w>1?'s':''),x,top-22);
-    c.font=F(700,46);c.fillText(fit(r.n,cw-10),x,top-68);
-    const my=top-160;c.beginPath();c.arc(x,my,52,0,7);c.fillStyle=M[i][0];c.fill();c.lineWidth=7;c.strokeStyle=M[i][1];c.stroke();
-    c.fillStyle='#fff8';c.beginPath();c.arc(x-16,my-18,14,0,7);c.fill();c.fillStyle='#121212';c.font=F(700,56);c.fillText(i+1,x,my+20)});
-  c.fillStyle='#121212';c.fillRect(60,base,W-120,6);
-  let y=base+80;c.textAlign='left';
-  rows.slice(3).forEach((r,k)=>{c.fillStyle='#121212';c.font=F(700,40);c.fillText((k+4)+'.  '+fit(r.n,560),90,y);c.textAlign='right';c.font=F(500,36);c.fillText(r.w+' victoire'+(r.w>1?'s':''),W-90,y);c.textAlign='left';y+=70});
-  if(rows.length>1){y+=10;c.fillStyle='#d0202a';const bx=60,bw=W-120,bh=110;c.beginPath();c.roundRect?c.roundRect(bx,y-20,bw,bh,22):c.rect(bx,y-20,bw,bh);c.fill();
-    c.fillStyle='#fff';c.textAlign='center';c.font=F(700,52);c.fillText('🍻 '+fit(rows[rows.length-1].n,600)+' paie l’apéro !',W/2,y+55)}
+  c.fillStyle='#fbf5e6';c.fillRect(0,0,W,Hh);
+  c.fillStyle='#121212';c.font=BC(700,24);c.textBaseline='alphabetic';c.fillText('Classement général (victoires)',P,P+24);
+  const base=P+30+14+CH,M=[['#e3b23c','#a8770e'],['#c9cdd2','#80868d'],['#c98a4b','#8a5426']],SC=['#178a3e','#121212','#1f5fbf'];
+  c.textAlign='center';
+  [[1,0],[0,1],[2,2]].forEach(([i,col])=>{const r=rows[i];if(!r)return;const x=P+col*(cw+8),cx=x+cw/2,top=base-SH[i];
+    c.fillStyle=SC[i];rr(x,top,cw,SH[i],[10,10,0,0]);c.fill();
+    c.fillStyle='#efe0bd';c.font=BC(700,44);c.fillText(i+1,cx,top+8+40);
+    c.fillStyle='#5e5545';c.font=BC(600,18);c.fillText(r.w+' victoire'+(r.w>1?'s':''),cx,top-8);
+    c.fillStyle='#121212';c.font=BA(700,17);c.fillText(fit(r.n,cw),cx,top-8-22-4);
+    const my=top-8-22-4-22-4-27;c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=8;c.shadowOffsetY=3;c.beginPath();c.arc(cx,my,25,0,7);c.fillStyle=M[i][0];c.fill();c.restore();
+    c.lineWidth=4;c.strokeStyle=M[i][1];c.beginPath();c.arc(cx,my,25,0,7);c.stroke();
+    const g=c.createRadialGradient(cx-8,my-9,0,cx-8,my-9,14);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(cx,my,23,0,7);c.fill();
+    c.fillStyle='#3a2a00';c.font=BC(700,26);c.fillText(i+1,cx,my+9)});
+  c.textAlign='left';let y=base+8;
+  rest.forEach((r,n)=>{y+=24;c.fillStyle='#121212';c.font=BA(400,17);const a=(n+4)+'.  ';c.fillText(a,P+6,y);let x=P+6+c.measureText(a).width;
+    c.font=BA(700,17);c.fillText(r.n,x,y);x+=c.measureText(r.n).width;c.font=BA(400,17);const v=' — '+r.w+' victoire'+(r.w>1?'s':'');c.fillText(v,x,y);x+=c.measureText(v).width;
+    c.fillStyle='#5e5545';c.font=BA(400,14);c.fillText('  '+r.c+' partie'+(r.c>1?'s':''),x,y);y+=4});
+  if(hasA){y+=10;const l=rows[rows.length-1];c.fillStyle='#d0202a';rr(P,y,W-2*P,64,[12,12,12,12]);c.fill();
+    c.font='34px sans-serif';c.fillText('🍻',P+12,y+44);c.fillStyle='#fff';c.font=BA(700,18);const nm=fit(l.n,150);c.fillText(nm,P+60,y+28);const wn=c.measureText(nm).width;
+    c.font=BA(400,18);c.fillText(' paie l’apéro !',P+60+wn,y+28);c.font=BA(400,14);c.fillText('Dernière place, pas de discussion.',P+60,y+50)}
   return cv}
 async function sendPodImg(){phMsg='';try{const cv=podImg(),blob=await new Promise(r=>cv.toBlob(r,'image/png'));const f=new File([blob],'classement-flechettes.png',{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Classement fléchettes'})}catch(e){}return}
