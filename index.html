@@ -97,7 +97,7 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .ct td.n{font:700 22px "Barlow Condensed";background:var(--soft);width:56px}.ct tr.dead td{opacity:.35}
 .ct .mk{font:700 24px "Barlow Condensed";color:var(--grn)}.ct .tot td{font:700 26px "Barlow Condensed"}
 .now{background:var(--hd);color:var(--cr);border-left:6px solid var(--grn);border-radius:12px;padding:8px 12px;margin:10px 0;display:grid;gap:5px}.hd1{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.now .who{font:700 24px "Barlow Condensed"}.now .tg{font-size:15px;opacity:.85}
+.now.rec{border-left-color:#d4a72c}.now.rec .slots div{background:rgba(212,167,44,.3)}.now .who{font:700 24px "Barlow Condensed"}.now .tg{font-size:15px;opacity:.85}
 .slots{display:flex;gap:8px}.slots div{flex:1;background:rgba(239,224,189,.14);border-radius:7px;text-align:center;padding:2px 4px;font:700 20px "Barlow Condensed";min-height:32px}
 .hint{color:#5fd683;font-weight:600}.msg{background:var(--red);color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;justify-self:start}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
@@ -372,7 +372,7 @@ function camSync(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)camStop();else if(view=='play'&&mode=='cam')camSync()});
 
 function throwD(s,m){
-  if(!S||S.res)return;H.push(JSON.stringify(S));S.msg='';
+  if(!S||S.res)return;H.push(JSON.stringify(S));S.msg='';recap=null;
   const g=G[S.g],p=S.P[S.cur],d={s,m,v:s*m};S.td.push(d);p.nd=(p.nd||0)+1;mem(p).nd++;
   const r=g.dart(S,p,d)||{};if(r.msg)S.msg=r.msg;
   if(r.end||S.td.length>=3)endTurn(r.note);mul=1;save();render();
@@ -387,12 +387,14 @@ function annonce(note,p){const t=sum(S.td);
   if(S.res){const w=S.res.w.map(i=>S.P[i].n);dire(w.length?(w.length>1?'Égalité ! ':'Bravo ')+w.join(' et ')+(w.length>1?'':', tu as gagné !'):'Partie terminée');return}
   if(note=='bust'){dire('Bust… dommage');return}
   dire(t==180?'Cent quatre-vingts !':t==0?'Zéro point':t+(t>1?' points':' point'))}
+let recap=null,recapT=0;
 function endTurn(note){
   const g=G[S.g],p=S.P[S.cur];const n2=g.te&&g.te(S,p);
   S.log.unshift({n:who(p)+(p.m?' ('+p.n+')':''),t:S.td.map(lab).join(' · ')||'—',v:sum(S.td),x:note||n2||''});S.log=S.log.slice(0,8);
   annonce(note,p);
   if(S.res){record();return}
   if(p.m)p.tk++;
+  recap={n:who(p),td:S.td.slice(),v:sum(S.td),x:note||n2||'',until:Date.now()+5000};clearTimeout(recapT);recapT=setTimeout(()=>{if(recap&&Date.now()>=recap.until-50){recap=null;render()}},5000);
   S.td=[];let i=S.cur,w=false;
   do{i=(i+1)%S.P.length;if(i==0)w=true}while(S.P[i].out&&i!=S.cur);
   S.cur=i;
@@ -415,7 +417,7 @@ function record(){
   stats.unshift({id:S.rid,at:Date.now(),g:S.g,lbl:S.g=='x01'?S.o.st:g.n,pl:S.P.flatMap((p,i)=>(p.m||[p.n]).map(n=>{const ms=(p.ms||{})[n]||{nd:0,pts:0,dts:0,best:0,co:0};return{n,t:p.m?p.n:'',w:S.res.w.includes(i),nd:ms.nd,sc:fmtSc(S.g,p),x:S.g=='x01'?{pts:ms.pts,dts:ms.dts,best:ms.best,co:ms.co}:null}}))});
   stats=stats.slice(0,500);ls.set('fl-stats',stats);
 }
-function undo(){if(!H.length)return;if(S.res&&S.rid){stats=stats.filter(r=>r.id!=S.rid);ls.set('fl-stats',stats)}S=JSON.parse(H.pop());mul=1;save();render()}
+function undo(){if(!H.length)return;if(S.res&&S.rid){stats=stats.filter(r=>r.id!=S.rid);ls.set('fl-stats',stats)}S=JSON.parse(H.pop());recap=null;mul=1;save();render()}
 
 /* ---------- vues ---------- */
 const IC={
@@ -486,7 +488,8 @@ function vPlay(){
     ${(()=>{const it=rk.map(({p})=>({n:p.n,v:S.g=='x01'?(p.sc===0?'Gagné':fmtSc('x01',p)):fmtSc(S.g,p),s:g.sub(p,S)}));const pi=it.map((x,i)=>({...x,v:S.g=='x01'?x.v:String(g.main(rk[i].p,S))}));return shareBtns(podText('Résultat de la partie : '+(S.g=='x01'?S.o.st:g.n),it),'Résultat fléchettes')+podium(pi)})()}
     <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-a="again">Rejouer</button><button data-a="nav" data-v="games">Autre jeu</button><button data-a="nav" data-v="stats">Statistiques</button></div></div>`}
   const hint=g.hint?g.hint(S,p):'';
-  h+=`<div class="now"><div class="hd1"><span class="who">À toi, ${esc(who(p))}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
+  if(recap&&!S.td.length&&Date.now()<recap.until)h+=`<div class="now rec"><div class="hd1"><span class="who">${esc(recap.n)}</span><span class="tg">Tour terminé · à ${esc(who(p))} ensuite</span></div><div class="slots">${[0,1,2].map(i=>`<div>${recap.td[i]?lab(recap.td[i]):''}</div>`).join('')}<div style="flex:.8">${recap.v}</div></div>${recap.x?`<div class="msg">${esc(recap.x)}</div>`:''}</div>`;
+  else h+=`<div class="now"><div class="hd1"><span class="who">À toi, ${esc(who(p))}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
    <div class="slots">${[0,1,2].map(i=>`<div>${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
    ${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
   h+=`<div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button><button data-a="mode" data-v="cam" class="${mode=='cam'?'on':''}">📷 Caméra</button></div>`;
