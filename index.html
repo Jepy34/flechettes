@@ -258,7 +258,7 @@ golf:{n:'Golf',d:'Un trou par numéro, le moins de coups possible. Seule la dern
  init(S,p){p.sc=0},R:S=>+S.o.R,dart(){},
  te(S,p){const l=S.td[S.td.length-1],c=!l||l.s!=S.rnd?5:[0,3,2,1][l.m];p.sc+=c;return c+(c>1?' coups':' coup')},
  key:p=>p.sc,dir:'min',main:p=>p.sc,sub:()=>'coups',tgt:S=>'Trou '+S.rnd+' : vise le '+S.rnd,
- hint:S=>{const l=S.td[S.td.length-1];if(!l)return'';const c=l.s!=S.rnd?5:[0,3,2,1][l.m];return'Si tu t’arrêtes : '+c+(c>1?' coups':' coup')},hot:S=>[S.rnd]},
+ hint:S=>{const l=S.td[S.td.length-1];if(!l)return'';const c=l.s!=S.rnd?5:[0,3,2,1][l.m];return c+(c>1?' coups':' coup')},hot:S=>[S.rnd]},
 bobs27:{n:'Bob’s 27',d:'L’entraînement des pros sur les doubles : chaque double raté coûte des points.',min:1,o:[],
  r:['Chaque joueur part avec 27 points.','Manche 1 : on vise le double 1, manche 2 le double 2… jusqu’au double 20, puis le centre (50).','Chaque double touché rapporte sa valeur (double 1 = 2 points, double 20 = 40, centre = 50).','Si aucune des 3 fléchettes ne touche le double, on perd sa valeur (une fois par tour).','À 0 ou moins, on est éliminé. Le plus gros score à la fin gagne.'],
  init(S,p){p.sc=27;p.out=false},R:()=>21,ts(S,p){p.hit=false},
