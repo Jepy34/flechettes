@@ -71,7 +71,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 @media(prefers-reduced-motion:no-preference){.pb{animation:up .6s ease-out}@keyframes up{from{height:0}}}
 .plist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pi{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px}.pi b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pi .x{min-height:40px;width:40px;padding:0;background:none;color:var(--mut)}.pi.ask{grid-column:1/-1;flex-wrap:wrap;padding:8px 10px}
-.shb{margin-top:10px;gap:6px}.end .shb{margin:6px 0 4px}.phb{width:100%;margin-top:6px;min-height:42px}.shb .btn{min-height:40px;padding:6px 12px;flex:1}.shb>span{flex-basis:100%}
+.shb{margin-top:10px;gap:6px}.end .shb{margin:6px 0 4px}.shb .btn{min-height:40px;padding:6px 12px;flex:1}.shb>span{flex-basis:100%}
 .dd{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .dd>summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;min-height:46px;padding:6px 12px;cursor:pointer}.dd>summary::-webkit-details-marker{display:none}
 .dd>summary b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.dd>summary::after{content:"▾";color:var(--grn);font-size:18px}.dd[open]>summary::after{content:"▴"}
@@ -533,38 +533,6 @@ function shareText(){
   L.push('',blague(rows.length>1?rows[rows.length-1].n:''));
   return L.join('\n');
 }
-let phMsg='';
-function podImg(){const rows=shareRows(''),k=3,W=380,P=14,cw=(W-2*P-16)/3,SH=[150,110,80],rest=rows.slice(3),
-  CH=54+4+22+4+22+4+150,hasA=rows.length>1,Hh=P+30+14+CH+8+rest.length*28+(hasA?84:0)+P;
-  const cv=document.createElement('canvas');cv.width=W*k;cv.height=Hh*k;const c=cv.getContext('2d');c.scale(k,k);
-  const BC=(w,z)=>`${w} ${z}px "Barlow Condensed", sans-serif`,BA=(w,z)=>`${w} ${z}px Barlow, sans-serif`;
-  const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r[0],y);c.lineTo(x+w-r[1],y);c.quadraticCurveTo(x+w,y,x+w,y+r[1]);c.lineTo(x+w,y+h-r[2]);c.quadraticCurveTo(x+w,y+h,x+w-r[2],y+h);c.lineTo(x+r[3],y+h);c.quadraticCurveTo(x,y+h,x,y+h-r[3]);c.lineTo(x,y+r[0]);c.quadraticCurveTo(x,y,x+r[0],y);c.closePath()};
-  const fit=(t,mw)=>{let u=t;while(c.measureText(u).width>mw&&u.length>3)u=u.slice(0,-2);return u==t?t:u+'…'};
-  c.fillStyle='#fbf5e6';c.fillRect(0,0,W,Hh);
-  c.fillStyle='#121212';c.font=BC(700,24);c.textBaseline='alphabetic';c.fillText('Classement général (victoires)',P,P+24);
-  const base=P+30+14+CH,M=[['#e3b23c','#a8770e'],['#c9cdd2','#80868d'],['#c98a4b','#8a5426']],SC=['#178a3e','#121212','#1f5fbf'];
-  c.textAlign='center';
-  [[1,0],[0,1],[2,2]].forEach(([i,col])=>{const r=rows[i];if(!r)return;const x=P+col*(cw+8),cx=x+cw/2,top=base-SH[i];
-    c.fillStyle=SC[i];rr(x,top,cw,SH[i],[10,10,0,0]);c.fill();
-    c.fillStyle='#efe0bd';c.font=BC(700,44);c.fillText(i+1,cx,top+8+40);
-    c.fillStyle='#5e5545';c.font=BC(600,18);c.fillText(r.w+' victoire'+(r.w>1?'s':''),cx,top-8);
-    c.fillStyle='#121212';c.font=BA(700,17);c.fillText(fit(r.n,cw),cx,top-8-22-4);
-    const my=top-8-22-4-22-4-27;c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=8;c.shadowOffsetY=3;c.beginPath();c.arc(cx,my,25,0,7);c.fillStyle=M[i][0];c.fill();c.restore();
-    c.lineWidth=4;c.strokeStyle=M[i][1];c.beginPath();c.arc(cx,my,25,0,7);c.stroke();
-    const g=c.createRadialGradient(cx-8,my-9,0,cx-8,my-9,14);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(cx,my,23,0,7);c.fill();
-    c.fillStyle='#3a2a00';c.font=BC(700,26);c.fillText(i+1,cx,my+9)});
-  c.textAlign='left';let y=base+8;
-  rest.forEach((r,n)=>{y+=24;c.fillStyle='#121212';c.font=BA(400,17);const a=(n+4)+'.  ';c.fillText(a,P+6,y);let x=P+6+c.measureText(a).width;
-    c.font=BA(700,17);c.fillText(r.n,x,y);x+=c.measureText(r.n).width;c.font=BA(400,17);const v=' — '+r.w+' victoire'+(r.w>1?'s':'');c.fillText(v,x,y);x+=c.measureText(v).width;
-    c.fillStyle='#5e5545';c.font=BA(400,14);c.fillText('  '+r.c+' partie'+(r.c>1?'s':''),x,y);y+=4});
-  if(hasA){y+=10;const l=rows[rows.length-1];c.fillStyle='#d0202a';rr(P,y,W-2*P,64,[12,12,12,12]);c.fill();
-    c.font='34px sans-serif';c.fillText('🍻',P+12,y+44);c.fillStyle='#fff';c.font=BA(700,18);const nm=fit(l.n,150);c.fillText(nm,P+60,y+28);const wn=c.measureText(nm).width;
-    c.font=BA(400,18);c.fillText(' paie l’apéro !',P+60+wn,y+28);c.font=BA(400,14);c.fillText('Dernière place, pas de discussion.',P+60,y+50)}
-  return cv}
-async function sendPodImg(){phMsg='';try{const cv=podImg(),blob=await new Promise(r=>cv.toBlob(r,'image/png'));const f=new File([blob],'classement-flechettes.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Classement fléchettes'})}catch(e){}return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='classement-flechettes.png';document.body.appendChild(a);a.click();a.remove();
-  phMsg='Photo enregistrée : envoie-la depuis tes photos ou tes téléchargements.';render()}catch(e){phMsg='Impossible de créer la photo sur cet appareil.';render()}}
 function shareImg(sel){try{
   const rows=shareRows(sel).slice(0,10),xs=rows.filter(r=>r.dts),W=1080,RH=92;
   const H=230+rows.length*RH+(xs.length?110+xs.length*RH:0)+40;
@@ -627,8 +595,7 @@ function vStats(){
     <div class="ddl">${SHO.map(([k,l])=>`<label><input type="checkbox" data-sh="${k}" ${shOn.has(k)?'checked':''}> ${l}</label>`).join('')}</div></details>
    <details class="dd" id="ddpl" ${shOpen.has('ddpl')?'open':''}><summary><span class="mut sm">Joueurs</span><b>${rows.every(r=>!shOff.has(r.n))?'Tous':rows.filter(r=>!shOff.has(r.n)).map(r=>esc(r.n)).join(', ')||'Aucun'}</b></summary>
     <div class="ddl">${rows.map(r=>`<label><input type="checkbox" data-sp="${esc(r.n)}" ${shOff.has(r.n)?'':'checked'}> ${esc(r.n)}</label>`).join('')}</div></details>
-   ${shOn.size&&rows.some(r=>!shOff.has(r.n))?shareBtns(shareText(),'Mes stats de fléchettes').replace('<span class="mut sm">Envoyer à un ami :</span>',''):'<p class="mut sm">Coche au moins une stat et un joueur.</p>'}
-   ${rows.some(r=>!shOff.has(r.n))?`<button class="pri phb" data-a="podimg">📸 Envoyer la photo du classement</button>${phMsg?`<p class="mut sm" style="margin:6px 0 0">${esc(phMsg)}</p>`:''}`:''}</div>
+   ${shOn.size&&rows.some(r=>!shOff.has(r.n))?shareBtns(shareText(),'Mes stats de fléchettes').replace('<span class="mut sm">Envoyer à un ami :</span>',''):'<p class="mut sm">Coche au moins une stat et un joueur.</p>'}</div>
   <div class="card"><h3 style="margin-top:0">Classement général (victoires)</h3>${(()=>{const it=rows.map(r=>({n:r.n,v:r.w+' victoire'+(r.w>1?'s':''),s:r.c+' partie'+(r.c>1?'s':'')}));return podium(it)})()}</div>
   <div class="card scroll"><table class="st"><thead><tr><th>Joueur</th><th>Parties</th><th>Victoires</th><th>%</th><th>Fléchettes</th><th>Moy. X01</th><th>Meilleure volée</th><th>Meilleure finition</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td>${r.c}</td><td>${r.w}</td><td>${Math.round(r.w/r.c*100)}%</td><td>${r.nd}</td><td>${r.dts?(r.pts/r.dts*3).toFixed(1):'–'}</td><td>${r.best||'–'}</td><td>${r.co||'–'}</td></tr>`).join('')}</tbody></table></div>
@@ -680,7 +647,6 @@ document.addEventListener('click',e=>{
   else if(a=='camcal'){if(camStep>=0){camStep=-1;camTmp=[]}else{camStep=0;camTmp=[]}render()}
   else if(a=='camz'){const z0=camZoom;camZoom=camZoom>=3?1:camZoom+1;ls.set('fl-camz',camZoom);if(camCal){const f=p=>[500+(p[0]-500)*camZoom/z0,500+(p[1]-500)*camZoom/z0];camCal={c:f(camCal.c),a:f(camCal.a),b:f(camCal.b)};ls.set('fl-cal',camCal)}render()}
   else if(a=='camretry'){camErr='';render()}
-  else if(a=='podimg'){sendPodImg()}
   else if(a=='mode'){mode=d.v;ls.set('fl-mode',mode);render()}
   else if(a=='voix'){voix=!voix;ls.set('fl-voix',voix);if(voix)dire('Voix activée');else try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vonoff'){voix=!voix;ls.set('fl-voix',voix);if(!voix)try{speechSynthesis.cancel()}catch(e){}render()}
