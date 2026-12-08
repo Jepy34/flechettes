@@ -306,27 +306,31 @@ score:{n:'Score maximum',d:'Additionner un maximum de points en un nombre de tou
 /* ---------- exercices de l'entraînement (cachés de la liste des jeux) ---------- */
 t_score:{tr:1,n:'Scoring',d:'Aligner les gros scores sur un même numéro.',min:1,o:[],
  r:['On vise toujours le même numéro, idéalement son triple (indiqué en haut).','Chaque fléchette dans ce numéro compte sa valeur : simple, double ×2, triple ×3. Ailleurs, elle ne compte pas.','But : la plus grosse moyenne par tour. Les pros s’échauffent ainsi avant chaque match.'],
- init(S,p){p.sc=0;p.h=0},R:S=>+S.o.R,dart(S,p,d){if(d.s==+S.o.t){p.sc+=d.v;if(d.m==3)p.h++}},
+ init(S,p){p.sc=0;p.h=0;p.hit=0},R:S=>+S.o.R,dart(S,p,d){if(d.s==+S.o.t){p.sc+=d.v;p.hit++;if(d.m==3)p.h++}},
+ rep:(S,p)=>[[p.h+'/'+p.nd,'triples '+S.o.t+' touchés'],[p.hit+'/'+p.nd,'fléchettes dans le '+S.o.t],[(p.sc/Math.max(1,S.rnd)).toFixed(1),'points par tour']],
  key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>p.h+' triple'+(p.h>1?'s':''),tgt:S=>'Vise le triple '+S.o.t,hot:S=>[+S.o.t]},
 t_tour:{tr:1,n:'Tour des doubles',d:'Toucher les doubles (ou les triples) dans l’ordre.',min:1,o:[],
  r:['On vise le 1, puis le 2… jusqu’au 20 (et le centre pour les doubles), dans l’anneau indiqué : doubles ou triples.','Tant que la cible n’est pas touchée, on reste dessus. Une fois touchée, on passe à la suivante, même au milieu du tour.','But : aller le plus loin possible dans le nombre de tours donné.'],
  init(S,p){p.sc=0;p.t=1},R:S=>+S.o.R,
  dart(S,p,d){const m=+S.o.m,t=p.t>20?25:p.t;if(d.s==t&&(d.m==m||(t==25&&d.m==2))){p.sc++;p.t++;if(p.t>(m==3?20:21)){S.res={w:[0]};return{end:1,msg:'Parcours complet !'}}}},
  key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>'cibles touchées',
+ rep:(S,p)=>[[p.sc+'/'+(S.o.m=='3'?20:21),(S.o.m=='3'?'triples':'doubles')+' du parcours'],[((p.nd)?Math.round((p.sc)/(p.nd)*100):0)+' %','de réussite'],[p.t>20?(S.o.m=='3'?'fini':'centre'):(S.o.m=='3'?'T':'D')+p.t,'cible atteinte']],
  tgt:(S,p)=>p.t>20?'Vise le centre (50)':'Vise le '+(S.o.m=='3'?'triple ':'double ')+p.t,hot:(S,p)=>[p.t>20?25:p.t]},
 t_prec:{tr:1,n:'Précision',d:'Une manche par numéro, simple, double et triple comptent.',min:1,o:[],
  r:['Manche 1 : on vise le premier numéro indiqué, manche 2 le suivant, etc. (6 manches).','Chaque fléchette dans le bon numéro compte sa valeur : simple, double ×2, triple ×3.','Simple + double + triple dans la même manche = Shanghai : 100 points de bonus.'],
  init(S,p){p.sc=0;p.sh=0},R:()=>6,ts(S,p){p.k={}},
- dart(S,p,d){const n=+S.o.a+S.rnd-1;if(d.s==n){p.sc+=d.v;p.k[d.m]=1}},
+ dart(S,p,d){const n=+S.o.a+S.rnd-1;if(d.s==n){p.sc+=d.v;p.k[d.m]=1;p.hit=(p.hit||0)+1}},
+ rep:(S,p)=>[[(p.hit||0)+'/'+p.nd,'dans le bon numéro'],[p.t3||0,'triples'],[p.sh,'Shanghai']],
  te(S,p){if(p.k[1]&&p.k[2]&&p.k[3]){p.sc+=100;p.sh++;return'Shanghai ! +100'}},
  key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>p.sh?p.sh+' Shanghai':'',tgt:S=>'Vise le '+(+S.o.a+S.rnd-1),hot:S=>[+S.o.a+S.rnd-1]},
 t_fin:{tr:1,n:'Finitions',d:'Finir un score imposé sur un double, en un nombre de fléchettes limité.',min:1,o:[],
  r:['On part du score indiqué et on doit tomber pile à 0 en finissant sur un double, avec un nombre limité de fléchettes.','Réussi : on recommence avec 1 point de plus. Raté : on recommence le même score.','Bust (on passe sous 0 ou on reste à 1) : on revient au score du début du tour.','But : réussir le plus de finitions possible.'],
- init(S,p){p.sc=0;p.tg=+S.o.st;p.rem=p.tg;p.u=0},R:S=>+S.o.R,ts(S,p){p.ts=p.rem},
+ init(S,p){p.sc=0;p.tg=+S.o.st;p.rem=p.tg;p.u=0;p.fl=0},
+ rep:(S,p)=>{const at=p.sc+p.fl+(p.u?1:0);return[[p.sc+'/'+at,'finitions réussies'],[((at)?Math.round((p.sc)/(at)*100):0)+' %','de réussite'],[p.tg,'prochain score']]},R:S=>+S.o.R,ts(S,p){p.ts=p.rem},
  dart(S,p,d){const U=+S.o.u;p.u++;const r=p.rem-d.v;
   if(r==0&&d.m==2){p.sc++;p.tg++;p.rem=p.tg;p.u=0;return{end:1,msg:'Réussi ! Suivant : '+p.tg,note:'réussi'}}
-  if(r<2){p.rem=p.ts;if(p.u>=U){p.rem=p.tg;p.u=0}return{end:1,msg:'Bust !',note:'bust'}}
-  p.rem=r;if(p.u>=U){p.rem=p.tg;p.u=0;return{end:1,msg:'Raté, on recommence '+p.tg,note:'raté'}}},
+  if(r<2){p.rem=p.ts;if(p.u>=U){p.rem=p.tg;p.u=0;p.fl++}return{end:1,msg:'Bust !',note:'bust'}}
+  p.rem=r;if(p.u>=U){p.rem=p.tg;p.u=0;p.fl++;return{end:1,msg:'Raté, on recommence '+p.tg,note:'raté'}}},
  key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>'réussies',
  tgt:(S,p)=>'Finis '+p.tg+' · reste '+p.rem+' · '+(+S.o.u-p.u)+' fléchettes',hint:(S,p)=>{const c=checkout(p.rem,Math.min(3,+S.o.u-p.u),false);return c?'Conseil : '+c:''}}
 };
@@ -376,7 +380,7 @@ function trStreak(h,n){const days=new Set(h.filter(x=>!n||x.n==n).map(x=>x.day))
 function trMot(T){const r=T.res.filter(x=>x&&x.rec).length,st=trStreak(ls.get('fl-train',[]),T.n);
   return(r?r+' record'+(r>1?'s':'')+' battu'+(r>1?'s':'')+' aujourd’hui, bravo ! ':'Bien joué, la régularité paie. ')+(st>1?'🔥 '+st+' jours d’entraînement de suite.':'Reviens demain pour un nouveau programme.')}
 function trRecord(){const T=S.tr,it=T.plan[T.i],p=S.P[0],best=trBest(it.id,T.n);
-  T.res[T.i]={id:it.id,lbl:it.lbl,sc:p.sc,best,rec:best!=null&&p.sc>best,t3:it.g=='t_score'?p.h||0:p.t3||0,t2:p.t2||0,nd:p.nd||0};
+  T.res[T.i]={id:it.id,lbl:it.lbl,sc:p.sc,best,rec:best!=null&&p.sc>best,rep:G[it.g].rep(S,p)};
   if(T.i>=T.plan.length-1){const h=ls.get('fl-train',[]);S.trid=Date.now()+'';h.unshift({id:S.trid,at:Date.now(),day:T.day,dur:T.dur,n:T.n,res:T.res.map(x=>({id:x.id,lbl:x.lbl,sc:x.sc}))});ls.set('fl-train',h.slice(0,300))}}
 function trStart(){const sel=$('#trn'),n=(sel&&sel.value||'').trim()||'Moi';addRoster(n);ls.set('fl-trn',n);const day=trDay(),plan=trPlan(day,trDur);
   start(plan[0].g,plan[0].o,[n],{day,dur:trDur,n,plan,i:0,res:[]});window.scrollTo(0,0)}
@@ -645,8 +649,8 @@ function vPlay(){
   h+=cards;
   if(S.res&&S.tr){const T=S.tr,it=T.plan[T.i],r=T.res[T.i]||{sc:S.P[0].sc},last=T.i>=T.plan.length-1;
     return h+`<div class="end"><h2>${esc(it.lbl)} : ${r.sc} ${it.u}</h2>${r.rec?'<p><span class="tag gold">🏅 Nouveau record !</span></p>':r.best!=null?`<p class="mut">Ton record : ${r.best} ${it.u}</p>`:'<p class="mut">Premier essai : c’est ton record à battre.</p>'}
-    <div class="trk"><div><b>${r.t3??0}</b><span>triple${(r.t3??0)>1?'s':''}${it.g=='t_score'?' '+it.o.t:''}</span></div><div><b>${r.t2??0}</b><span>double${(r.t2??0)>1?'s':''}</span></div><div><b>${r.nd??0}</b><span>fléchettes</span></div></div>
-    ${last?`<div class="card"><h3 style="margin-top:0">Bilan du jour</h3><ul class="trl">${T.plan.map((x,i)=>`<li><b>${esc(x.lbl)}</b> : ${(T.res[i]||{}).sc??'–'} ${x.u}${(T.res[i]||{}).t3?' · '+T.res[i].t3+' triple'+(T.res[i].t3>1?'s':''):''}${(T.res[i]||{}).rec?' 🏅':''}</li>`).join('')}</ul><p style="margin-bottom:0">${esc(trMot(T))}</p></div>
+    <p class="mut sm" style="margin:6px 0 0">Objectif : ${esc(it.why)}</p><div class="trk">${(r.rep||G[it.g].rep(S,S.P[0])).map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    ${last?`<div class="card"><h3 style="margin-top:0">Bilan du jour</h3><ul class="trl">${T.plan.map((x,i)=>`<li><b>${esc(x.lbl)}</b> : ${(T.res[i]||{}).sc??'–'} ${x.u}${(T.res[i]||{}).rep?' · '+T.res[i].rep[0][0]+' '+T.res[i].rep[0][1]:''}${(T.res[i]||{}).rec?' 🏅':''}</li>`).join('')}</ul><p style="margin-bottom:0">${esc(trMot(T))}</p></div>
     <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-a="nav" data-v="games">Terminer</button><button data-a="trgo2">Recommencer</button></div>`
     :`<div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-a="trnext">Exercice suivant : ${esc(T.plan[T.i+1].lbl)} ▶</button></div>`}</div>`}
   if(S.res){const rk=ranking(),wn=S.res.w.map(i=>esc(S.P[i].n)).join(' et ');
