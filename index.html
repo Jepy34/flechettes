@@ -82,7 +82,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 /* partie */
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.bar h2{font-size:clamp(19px,5.6vw,26px);margin:0;flex:1 1 auto;min-width:0}.bar .vx{padding:2px 8px}.bar h2 .gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212;padding:0 7px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bar h2 .dim{opacity:.45}.vx{min-height:36px;padding:2px 10px;font-size:18px;background:var(--soft)}.vx.mic{opacity:.5;filter:grayscale(1)}.vx.mic.on{opacity:1;filter:none;background:var(--grn)}.micl{background:#e8f3ec;border:1px solid #178a3e;color:#0f5c29;border-radius:10px;padding:6px 10px;margin:-4px 0 10px;font-size:14px}
+.bar h2{font-size:clamp(19px,5.6vw,26px);margin:0;flex:1 1 auto;min-width:0}.bar .vx{padding:2px 8px}.bar h2 .gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212;padding:0 7px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bar h2 .dim{opacity:.45}.vx{min-height:36px;padding:2px 10px;font-size:18px;background:var(--soft)}.vx.mic{opacity:.5;filter:grayscale(1)}.vx.mic.on{opacity:1;filter:none;background:var(--grn)}body.dict{padding-bottom:62px}#dictbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:30;gap:6px;padding:6px 10px;background:#121212;display:none}#dictbar input{flex:1;min-width:0;border-radius:10px;border:2px solid #178a3e;padding:8px 10px;background:#fbf5e6}#dictbar button{background:#178a3e;color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:700}.micl.err{background:#fde8e8;border-color:#d0202a;color:#8a1219}.micl{background:#e8f3ec;border:1px solid #178a3e;color:#0f5c29;border-radius:10px;padding:6px 10px;margin:-4px 0 10px;font-size:14px}
 .tag{background:var(--soft);border-radius:99px;padding:2px 10px;font-size:14px;font-weight:600}
 .pl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pc{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:4px 10px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}.pc .num{grid-column:2;grid-row:1/span 3;text-align:right}
@@ -498,7 +498,7 @@ function pickVoice(){const vs=frVoices();return vs.find(v=>/thomas/i.test(v.name
 try{speechSynthesis.onvoiceschanged=()=>{vF=pickVoice();0}}catch(e){}
 /* ---------- micro : dire les points à voix haute ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let micDone={},micDeb=0,micOn=ls.get('fl-mic',false),micRec=null,micMsg='',micMute=0;
+let micDone={},micDeb=0,micFatal=false,micErr='',dictDone=0,dictT=0,dictC=0,micOn=ls.get('fl-mic',false),micRec=null,micMsg='',micMute=0;
 const NUMW={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vin:20,vins:20,vint:20};
 function micParse(txt){
   let t=' '+txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;:!?'’]/g,' ')+' ';
@@ -520,7 +520,7 @@ function micParse(txt){
     if(n>=1&&n<=20){out.push([n,m]);m=1}}
   return{darts:out,cmd}}
 function micHint(){return'Dis chaque fléchette : « triple vingt », « vingt », « double seize », « bull », « raté »… L’appli fait le total. « Annuler » pour corriger.'}
-function micShow(){const e=document.getElementById('micmsg');if(e)e.textContent='🎤 '+(micMsg||micHint())}
+function micShow(){const e=document.getElementById('micmsg');if(e){e.textContent=(micErr?'⚠️ '+micErr:'🎤 '+(micMsg||micHint()));e.classList.toggle('err',!!micErr)}}
 function micTotal(txt){
   let t=' '+txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;:!?'’]/g,' ')+' ';
   if(/ (triple|triples|tripl|treble|double|doubles|simple|single|rate|ratee|bull|bulle|boule|centre|annule|annuler|annulez|efface|retour|suivant|passe|dehors|manque) /.test(t)||/ [td] ?\d/.test(t))return null;
@@ -548,7 +548,7 @@ function micApply(a,p){if(!S||S.res||view!='play')return;
   if(p.cmd=='end'&&S&&!S.res&&S.td.length){H.push(JSON.stringify(S));S.msg='';endTurn();save();render()}
   micShow()}
 function micStart(){
-  if(!SR){micOn=false;micMsg='';ls.set('fl-mic',false);alert('Le micro n’est pas disponible sur ce navigateur. Sur iPhone, essaie avec Safari ; sur Android, avec Chrome.');render();return}
+  if(!SR||micFatal){if(!micFatal){micFatal=true;micErr='La reconnaissance vocale n’existe pas sur ce navigateur : utilise la dictée du clavier ci-dessous.';micShow()}return}
   if(micRec)return;const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;micDone={};
   const go=(i,alts,fin)=>{if((window.speechSynthesis&&speechSynthesis.speaking)||Date.now()<micMute){if(fin)micDone[i]={n:99,c:1};return}
     const st=micDone[i]||{n:0,c:0};let best=null;for(const a of alts){const q=micParse(a);if(q.darts.length||q.cmd){best=[a,q];break}}
@@ -560,11 +560,22 @@ function micStart(){
     const ws=alts[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim().split(/[\s-]+/),w=ws.pop(),w2=ws.pop()||'';
     if(/^(vingt|dix|soixante|quatre|triple|double|simple|un|une|annule|t|d)$/.test(w)&&!(w=='vingt'&&/^(triple|triples|t)$/.test(w2)))continue;
     clearTimeout(micDeb);micDeb=setTimeout(()=>go(i,[alts[0]],false),250)}};
-  r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){micOn=false;ls.set('fl-mic',false);micRec=null;micMsg='';alert('Micro refusé : autorise le micro pour cette appli dans les réglages du téléphone.');render()}};
-  r.onend=()=>{if(micRec===r)micRec=null;if(micOn&&view=='play'&&S&&!S.res&&!document.hidden)setTimeout(()=>{if(!micRec)micStart()},100)};
+  r.onstart=()=>{micErr='';micShow()};
+  r.onerror=e=>{const E={'not-allowed':'Micro refusé : autorise le micro pour cette appli dans les réglages, ou utilise la dictée du clavier ci-dessous.','service-not-allowed':'La reconnaissance vocale est bloquée ici (fréquent dans l’appli installée sur iPhone) : utilise la dictée du clavier ci-dessous.','network':'Pas de connexion : la reconnaissance vocale a besoin d’internet. Utilise la dictée du clavier ci-dessous.','audio-capture':'Aucun micro trouvé sur cet appareil.','language-not-supported':'Le français n’est pas disponible pour la reconnaissance vocale ici : utilise la dictée du clavier ci-dessous.'}[e.error];
+    if(E){micFatal=true;micErr=E;if(micRec===r)micRec=null;micShow()}};
+  r.onend=()=>{if(micRec===r)micRec=null;if(!micFatal&&micOn&&view=='play'&&S&&!S.res&&!document.hidden)setTimeout(()=>{if(!micRec)micStart()},100)};
   try{r.start();micRec=r}catch(e){}}
 function micStop(){const r=micRec;micRec=null;if(r)try{r.onend=null;r.abort()}catch(e){}}
-function micSync(){if(micOn&&view=='play'&&S&&!S.res&&!document.hidden)micStart();else micStop()}
+function dictSync(){let b=document.getElementById('dictbar');const on=micOn&&view=='play'&&S&&!S.res;
+  if(!b){b=document.createElement('div');b.id='dictbar';b.innerHTML='<input id="dict" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="✍️ Touche ici, puis le 🎙️ du clavier pour dicter"><button id="dictx" aria-label="Fermer le clavier">OK</button>';document.body.appendChild(b);
+    const inp=b.querySelector('#dict');inp.addEventListener('input',()=>{clearTimeout(dictT);clearTimeout(dictC);dictT=setTimeout(dictGo,450)});
+    b.querySelector('#dictx').addEventListener('click',()=>{dictGo();inp.blur()})}
+  b.style.display=on?'flex':'none';document.body.classList.toggle('dict',!!on)}
+function dictGo(){const inp=document.getElementById('dict');if(!inp)return;const v=inp.value;if(!v.trim()){dictDone=0;return}
+  const q=micParse(v),nd=q.darts.slice(dictDone);dictDone=Math.max(dictDone,q.darts.length);
+  if(nd.length||q.cmd)micApply(v,{darts:nd,cmd:q.cmd&&!inp.dataset.c?q.cmd:null});if(q.cmd)inp.dataset.c=1;
+  clearTimeout(dictC);dictC=setTimeout(()=>{inp.value='';dictDone=0;delete inp.dataset.c},1500)}
+function micSync(){dictSync();if(micOn&&view=='play'&&S&&!S.res&&!document.hidden)micStart();else micStop()}
 document.addEventListener('visibilitychange',micSync);
 
 function dire(t,force){if(!voix&&!force)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);vF=pickVoice()||vF;if(vF){u.voice=vF;u.lang=vF.lang}else u.lang='fr-FR';u.rate=0.95;u.pitch=1;u.volume=1;micMute=Date.now()+4000;u.onend=()=>{micMute=Date.now()+500};speechSynthesis.speak(u)}catch(e){}}
@@ -687,7 +698,7 @@ function vPlay(){
   else h+=`<div class="now"><div class="hd1"><span class="who">${S.P.length>1?`À toi, ${esc(who(p))}`:'À toi'}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
    <div class="slots">${[0,1,2].map(i=>`<div>${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
    ${S.tr?`<div class="trleft">⏳ ${esc(trLeft(S,p))}</div>`:''}${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
-  if(micOn)h+=`<div class="micl" id="micmsg">🎤 ${esc(micMsg||micHint())}</div>`;
+  if(micOn)h+=`<div class="micl${micErr?' err':''}" id="micmsg">${micErr?'⚠️ '+esc(micErr):'🎤 '+esc(micMsg||micHint())}</div>`;
   h+=`<div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button>${CAM_ON?`<button data-a="mode" data-v="cam" class="${mode=='cam'?'on':''}">📷 Caméra</button>`:''}</div>`;
   if(mode=='cam'){if(camMarks.length>S.td.length)camMarks.length=S.td.length;
     h+=`<div class="camw"><div class="cam" style="--z:${camZoom}">${camShot?`<img src="${camShot}" alt="Photo figée de la cible">`:`<video id="camv" playsinline muted autoplay></video>`}<svg id="camov" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Touche l'endroit où la fléchette est plantée">${camOverlay()}</svg>${camStep>=0?`<div class="camtip">${['Calage 1/3 : touche le centre de la cible','Calage 2/3 : touche le haut du double 20 (bord extérieur)','Calage 3/3 : touche le bord extérieur du double 6 (à droite)'][camStep]}</div>`:''}${camAuto&&!camShot&&camStep<0?`<div class="camst" id="camauto">${esc(aMsg||'Démarrage…')}</div>`:''}${camErr?`<div class="camerr">${esc(camErr)}<br><button data-a="camretry">Réessayer</button></div>`:''}</div>
@@ -881,7 +892,7 @@ document.addEventListener('click',e=>{
   else if(a=='wkoff'){wkOff=Math.max(0,wkOff+ +d.v);render()}
   else if(a=='heatn'){heatN=+d.v;render()}
   else if(a=='mode'){mode=d.v;ls.set('fl-mode',mode);render()}
-  else if(a=='mic'){micOn=!micOn;ls.set('fl-mic',micOn);micMsg='';if(!micOn)micStop();render()}
+  else if(a=='mic'){micOn=!micOn;ls.set('fl-mic',micOn);micMsg='';micFatal=false;micErr='';if(!micOn)micStop();render()}
   else if(a=='voix'){voix=!voix;ls.set('fl-voix',voix);if(voix)dire('Voix activée');else try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vonoff'){voix=!voix;ls.set('fl-voix',voix);if(!voix)try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vtest'){dire('Soixante points. Bien joué !',true)}
