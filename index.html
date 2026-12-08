@@ -139,7 +139,7 @@ nav.tb{border-top:4px solid var(--red)}
 .camtip,.camerr{position:absolute;left:8px;right:8px;top:8px;background:rgba(18,18,18,.88);color:#efe0bd;padding:8px 10px;border-radius:10px;font-size:14.5px;text-align:center;pointer-events:none}
 .camerr{top:auto;bottom:8px;background:rgba(208,32,42,.92);color:#fff;pointer-events:auto}.camerr button{margin-top:6px}
 .camst{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(23,138,62,.9);color:#fff;padding:6px 10px;border-radius:10px;font-size:14px;text-align:center;pointer-events:none}.camb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.camb button{flex:1 1 40%}.camb button.on{background:var(--grn);color:#fff}.camhelp{margin:8px 2px 0}
-.trleft{font-size:14px;color:#efe0bd;opacity:.9;background:rgba(31,95,191,.35);border-radius:7px;padding:3px 8px}.trk{display:flex;gap:8px;margin:10px 0}.trk div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}.trk b{display:block;font:700 30px "Barlow Condensed";color:#1f5fbf}.trk span{font-size:13px;color:var(--mut)}.trc{border:2px solid var(--grn);margin-bottom:14px}.trl{margin:10px 0;padding-left:22px;font-size:16px;line-height:1.45}.trc select{flex:1;min-width:0}.trc .row .pri{flex:2}.tag.gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212}</style></head><body>
+.trleft{font-size:14px;color:#efe0bd;opacity:.9;background:rgba(31,95,191,.35);border-radius:7px;padding:3px 8px}.wk{display:flex;gap:4px}.wk div{flex:1;text-align:center;border-radius:9px;background:#efe6cf;padding:4px 0;display:flex;flex-direction:column;font-size:12px;color:var(--mut)}.wk div b{font-size:20px;color:#bbb}.wk div.on{background:var(--grn);color:#fff}.wk div.on b{color:#fff}.wk div.td{outline:2px solid #1f5fbf}.heat{max-width:320px;margin:10px auto 0}.heat svg{width:100%;display:block}.heat .hn{fill:#efe0bd;font:700 17px "Barlow Condensed";text-anchor:middle;dominant-baseline:central}.leg{display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px;color:var(--mut);margin-top:4px}.leg i{width:110px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(208,32,42,.18),#d0202a)}.trk{display:flex;gap:8px;margin:10px 0}.trk div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}.trk b{display:block;font:700 30px "Barlow Condensed";color:#1f5fbf}.trk span{font-size:13px;color:var(--mut)}.trc{border:2px solid var(--grn);margin-bottom:14px}.trl{margin:10px 0;padding-left:22px;font-size:16px;line-height:1.45}.trc select{flex:1;min-width:0}.trc .row .pri{flex:2}.tag.gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212}</style></head><body>
 <header class="top"><div class="in"><svg id="logo" viewBox="-200 -200 400 400" aria-hidden="true"></svg><div><h1>Fléchettes</h1><p>Choisis un jeu, entre les joueurs, l'appli compte les points.</p></div></div></header>
 <main id="app"><p>Chargement…</p></main>
 <nav class="tb" id="nav"></nav>
@@ -376,6 +376,10 @@ const who=p=>p.m?p.m[(p.tk||0)%p.m.length]:p.n;
 const mem=p=>{p.ms=p.ms||{};const w=who(p);return p.ms[w]||(p.ms[w]={nd:0,pts:0,dts:0,best:0,co:0})};
 /* ---------- entraînement du jour ---------- */
 let trDur=ls.get('fl-trdur',5);
+let heat=ls.get('fl-heat',{}),statTab='parties',statP='',heatN=7;
+function heatAdd(n,ds,k){if(!n||!ds||!ds.length)return;const d=trDay(),D=heat[d]||(heat[d]={}),P=D[n]||(D[n]={});
+  ds.forEach(x=>{const key=x.s?x.s+'-'+(x.s==25?Math.min(x.m,2):x.m):'0';P[key]=(P[key]||0)+k;if(P[key]<=0)delete P[key]});
+  for(const k2 in heat)if(+k2<d-90)delete heat[k2];ls.set('fl-heat',heat)}
 function trDay(){const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)}
 function trPlan(day,dur){const L=dur==10,zn=['haut','bas','gauche','droite'][day%4],t=[20,19,18][day%3],m=day%2?3:2,a=(day>>1)%2?15:10,f=(day>>1)%2?[61,6]:[121,9];
   const P={sc:{g:'t_score',o:{t:String(t),R:L?'8':'4'},lbl:'Scoring T'+t,u:'points',why:(L?8:4)+' tours sur le triple '+t},
@@ -390,7 +394,7 @@ function trMot(T){const r=T.res.filter(x=>x&&x.rec).length,st=trStreak(ls.get('f
   return(r?r+' record'+(r>1?'s':'')+' battu'+(r>1?'s':'')+' aujourd’hui, bravo ! ':'Bien joué, la régularité paie. ')+(st>1?'🔥 '+st+' jours d’entraînement de suite.':'Reviens demain pour un nouveau programme.')}
 function trRecord(){const T=S.tr,it=T.plan[T.i],p=S.P[0],best=trBest(it.id,T.n);
   T.res[T.i]={id:it.id,lbl:it.lbl,sc:p.sc,best,rec:best!=null&&p.sc>best,rep:G[it.g].rep(S,p)};
-  if(T.i>=T.plan.length-1){const h=ls.get('fl-train',[]);S.trid=Date.now()+'';h.unshift({id:S.trid,at:Date.now(),day:T.day,dur:T.dur,n:T.n,res:T.res.map(x=>({id:x.id,lbl:x.lbl,sc:x.sc}))});ls.set('fl-train',h.slice(0,300))}}
+  if(T.i>=T.plan.length-1){const h=ls.get('fl-train',[]);S.trid=Date.now()+'';h.unshift({id:S.trid,at:Date.now(),day:T.day,dur:T.dur,n:T.n,res:T.res.map(x=>({id:x.id,lbl:x.lbl,sc:x.sc,rep:x.rep}))});ls.set('fl-train',h.slice(0,300))}}
 function trLeft(S,p){const g=G[S.g],R=g.R(S),tl=R-S.rnd+1,dl=tl*3-S.td.length;let x='';
   if(S.g=='t_tour'){const tot=S.o.m=='3'?20:21;x=' · encore '+(tot-p.sc)+' cible'+(tot-p.sc>1?'s':'')+' du parcours'}
   else if(S.g=='t_fin')x=' · '+p.sc+' réussie'+(p.sc>1?'s':'');
@@ -569,6 +573,7 @@ let recap=null,recapT=0;
 function endTurn(note){
   const g=G[S.g],p=S.P[S.cur];const n2=g.te&&g.te(S,p);
   S.log.unshift({n:who(p)+(p.m?' ('+p.n+')':''),t:S.td.map(lab).join(' · ')||'—',v:sum(S.td),x:note||n2||''});S.log=S.log.slice(0,8);
+  S.log[0].d=S.td.map(x=>({s:x.s,m:x.m}));S.log[0].hn=who(p);S.tc=(S.tc||0)+1;heatAdd(who(p),S.td,1);
   annonce(note,p);
   if(S.res){record();return}
   if(p.m)p.tk++;
@@ -596,7 +601,7 @@ function record(){
   stats.unshift({id:S.rid,at:Date.now(),g:S.g,lbl:S.g=='x01'?S.o.st:g.n,pl:S.P.flatMap((p,i)=>(p.m||[p.n]).map(n=>{const ms=(p.ms||{})[n]||{nd:0,pts:0,dts:0,best:0,co:0};return{n,t:p.m?p.n:'',w:S.res.w.includes(i),nd:ms.nd,sc:fmtSc(S.g,p),x:S.g=='x01'?{pts:ms.pts,dts:ms.dts,best:ms.best,co:ms.co}:null}}))});
   stats=stats.slice(0,500);ls.set('fl-stats',stats);
 }
-function undo(){if(!H.length)return;if(S.res&&S.trid){ls.set('fl-train',ls.get('fl-train',[]).filter(r=>r.id!=S.trid))}if(S.res&&S.rid){stats=stats.filter(r=>r.id!=S.rid);ls.set('fl-stats',stats)}S=JSON.parse(H.pop());recap=null;mul=1;save();render()}
+function undo(){if(!H.length)return;if(S.res&&S.trid){ls.set('fl-train',ls.get('fl-train',[]).filter(r=>r.id!=S.trid))}if(S.res&&S.rid){stats=stats.filter(r=>r.id!=S.rid);ls.set('fl-stats',stats)}const old=S;S=JSON.parse(H.pop());if((old.tc||0)>(S.tc||0)&&old.log[0]&&old.log[0].d)heatAdd(old.log[0].hn,old.log[0].d,-1);recap=null;mul=1;save();render()}
 
 /* ---------- vues ---------- */
 const IC={
@@ -770,12 +775,41 @@ function podium(it){if(!it.length)return'';
   if(it.length>3)h+=`<ol class="rest" start="4">${it.slice(3).map(x=>`<li><b>${esc(x.n)}</b> — ${esc(x.v)} <span class="mut sm">${esc(x.s||'')}</span></li>`).join('')}</ol>`;
   if(it.length>1){const l=it[it.length-1];h+=`<div class="apero"><span class="gl" aria-hidden="true">🍻</span><div><b>${esc(l.n)}</b> paie l’apéro !<div class="sm">Dernière place, pas de discussion.</div></div></div>`}
   return h}
+const TRN={t_score:'Scoring',t_tour:'Tour des doubles / triples',t_prec:'Précision',t_zone:'Zone',t_fin:'Finition'};
+function vTrStats(){const hist=ls.get('fl-train',[]),names=[...new Set([...hist.map(h=>h.n),...Object.values(heat).flatMap(D=>Object.keys(D))])];
+  if(!names.length)return'<p class="mut">Pas encore de données. Fais un entraînement du jour ou une partie : chaque fléchette lancée est comptée ici.</p>';
+  const n0=ls.get('fl-trn',''),n=names.includes(statP)?statP:names.includes(n0)?n0:names[0],today=trDay(),days=[...Array(7)].map((_,i)=>today-6+i);
+  const wk=hist.filter(h=>h.n==n&&h.day>today-7),fd=d=>new Date(d*864e5);
+  let h=`<div class="row" style="margin-bottom:8px"><span class="mut sm">Joueur</span><select data-a="statp" id="statp" style="flex:1">${names.map(x=>`<option ${x==n?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`;
+  h+=`<div class="card"><h3 style="margin-top:0">🏋️ Entraînement : 7 derniers jours</h3><div class="wk">${days.map(d=>{const c=wk.filter(x=>x.day==d).length;return`<div class="${c?'on':''}${d==today?' td':''}"><span>${fd(d).toLocaleDateString('fr-FR',{weekday:'short',timeZone:'UTC'}).replace('.','')}</span><b>${c?'✓':'·'}</b><small>${fd(d).getUTCDate()}</small></div>`}).join('')}</div>
+   <p style="margin:8px 0">${wk.length?`<b>${wk.length}</b> entraînement${wk.length>1?'s':''} · <b>${wk.reduce((a,x)=>a+x.dur,0)}</b> minutes · <b>${new Set(wk.map(x=>x.day)).size}</b>/7 jours${trStreak(hist,n)>1?' · 🔥 '+trStreak(hist,n)+' jours de suite':''}`:'Aucun entraînement cette semaine. Lance l’entraînement du jour depuis l’onglet Jeux !'}</p>`;
+  const G2={};wk.slice().reverse().forEach(x=>x.res.forEach(r=>{const g=r.id.split(':')[0];(G2[g]=G2[g]||[]).push(r)}));
+  if(Object.keys(G2).length){h+=`<div class="scroll"><table class="st"><thead><tr><th>Exercice</th><th>Fois</th><th>Moyenne</th><th>Meilleur</th><th>Réussite</th><th>Évolution</th></tr></thead><tbody>${Object.entries(G2).map(([g,L])=>{
+    let a=0,b=0;L.forEach(r=>{const m=r.rep&&String(r.rep[0][0]).match(/^(\d+)\/(\d+)$/);if(m){a+=+m[1];b+=+m[2]}});const av=L.reduce((x,r)=>x+r.sc,0)/L.length,ev=L.length>1?L[L.length-1].sc-L[0].sc:0;
+    return`<tr><td><b>${TRN[g]||g}</b></td><td>${L.length}</td><td>${Math.round(av*10)/10}</td><td>${Math.max(...L.map(r=>r.sc))}</td><td>${b?Math.round(a/b*100)+' %':'–'}</td><td style="color:${ev>0?'var(--grn)':ev<0?'var(--red)':'inherit'}">${L.length>1?(ev>0?'↗ +':ev<0?'↘ ':'= ')+(ev||''):'–'}</td></tr>`}).join('')}</tbody></table></div><p class="mut sm" style="margin-bottom:0">Réussite : triples, cibles, finitions ou numéros visés réussis sur le nombre d’essais. Évolution : premier essai de la semaine comparé au dernier.</p>`}
+  h+='</div>';
+  // zones
+  const agg={};let tot=0;for(const d in heat){if(+d<=today-heatN)continue;const P=heat[d][n];if(!P)continue;for(const k in P){agg[k]=(agg[k]||0)+P[k];tot+=P[k]}}
+  h+=`<div class="card"><h3 style="margin-top:0">🎯 Zones les plus touchées</h3><div class="tabs seg">${[[7,'7 jours'],[30,'30 jours'],[90,'3 mois']].map(([v,l])=>`<button data-a="heatn" data-v="${v}" class="${heatN==v?'on':''}">${l}</button>`).join('')}</div>`;
+  if(!tot)return h+'<p class="mut">Aucune fléchette sur cette période.</p></div>';
+  const mx=Math.max(...Object.entries(agg).filter(([k])=>k!='0').map(([,v])=>v),1),col=k=>{const v=agg[k]||0;return v?`rgba(208,32,42,${(.18+.82*v/mx).toFixed(2)})`:'#f3ead2'};
+  let sv='<circle r="200" fill="#2a2a2a"/>';
+  ORD.forEach((num,i)=>{const c=-90+i*18;[[18,94,1],[94,118,3],[118,148,1],[148,174,2]].forEach(([r1,r2,m])=>sv+=`<path d="${arc(r1,r2,c-9,c+9)}" fill="${col(num+'-'+m)}" stroke="#bfb39a" stroke-width=".8"/>`);const [x,y]=pt(187,c).split(' ');sv+=`<text x="${x}" y="${y}" class="hn">${num}</text>`});
+  sv+=`<circle r="18" fill="${col('25-1')}" stroke="#bfb39a"/><circle r="8" fill="${col('25-2')}" stroke="#bfb39a"/>`;
+  const top=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,8),nm=k=>k=='0'?'Raté':k=='25-2'?'Centre 50':k=='25-1'?'Bull 25':(()=>{const[s2,m]=k.split('-');return(['','Simple ','Double ','Triple '][m])+s2})();
+  const best=m=>{const e=Object.entries(agg).filter(([k])=>k.endsWith('-'+m)&&!k.startsWith('25')).sort((a,b)=>b[1]-a[1])[0];return e?nm(e[0])+' ('+e[1]+')':'–'};
+  h+=`<div class="heat"><svg viewBox="-205 -205 410 410" role="img" aria-label="Carte des zones touchées">${sv}</svg><div class="leg"><span>peu</span><i></i><span>beaucoup</span></div></div>
+   <p style="margin:8px 0"><b>${tot}</b> fléchettes · triple favori : <b>${best(3)}</b> · double favori : <b>${best(2)}</b> · ratés : <b>${Math.round((agg['0']||0)/tot*100)} %</b></p>
+   <ol class="trl" style="margin-bottom:0">${top.map(([k,v])=>`<li><b>${nm(k)}</b> : ${v} fois <span class="mut sm">(${Math.round(v/tot*100)} %)</span></li>`).join('')}</ol></div>`;
+  return h}
 function vStats(){
+  const tabs=`<div class="tabs seg" style="margin-bottom:10px"><button data-a="stab" data-v="parties" class="${statTab=='parties'?'on':''}">Parties</button><button data-a="stab" data-v="tr" class="${statTab=='tr'?'on':''}">Entraînement &amp; zones</button></div>`;
+  if(statTab=='tr')return`<h2>Statistiques</h2>`+tabs+vTrStats();
   const names=[...new Set(stats.flatMap(r=>r.pl.map(p=>p.n)))];
-  if(!names.length)return`<h2>Statistiques</h2><p class="mut">Pas encore de partie terminée. Les statistiques se remplissent automatiquement à la fin de chaque partie.</p>`;
+  if(!names.length)return`<h2>Statistiques</h2>`+tabs+`<p class="mut">Pas encore de partie terminée. Les statistiques se remplissent automatiquement à la fin de chaque partie.</p>`;
   const rows=names.map(n=>({n,...pStats(n)})).sort((a,b)=>b.w-a.w||b.c-a.c);
   const dt=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' '+new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-  return`<h2>Statistiques</h2><p class="mut">${stats.length} partie${stats.length>1?'s':''} terminée${stats.length>1?'s':''}, enregistrées sur cet appareil.</p>
+  return`<h2>Statistiques</h2>${tabs}<p class="mut">${stats.length} partie${stats.length>1?'s':''} terminée${stats.length>1?'s':''}, enregistrées sur cet appareil.</p>
   <div class="card"><b>Envoyer les stats à un(e) ami(e)</b>
    <details class="dd" id="ddst" ${shOpen.has('ddst')?'open':''}><summary><span class="mut sm">Stats</span><b>${shOn.size==SHO.length?'Toutes':shOn.size>2?shOn.size+' stats cochées':shOn.size?SHO.filter(([k])=>shOn.has(k)).map(x=>x[1].replace(/ \(.*/,'')).join(', '):'Aucune'}</b></summary>
     <div class="ddl">${SHO.map(([k,l])=>`<label><input type="checkbox" data-sh="${k}" ${shOn.has(k)?'checked':''}> ${l}</label>`).join('')}</div></details>
@@ -805,7 +839,7 @@ function render(){
 /* ---------- événements ---------- */
 $('#app').addEventListener('input',e=>{const t=e.target;if(t.dataset.i!=null&&setup)setup.names[+t.dataset.i]=t.value});
 $('#app').addEventListener('toggle',e=>{const t=e.target;if(t.id=='rdet')showRules=t.open;if(t.id=='ddst'||t.id=='ddpl')t.open?shOpen.add(t.id):shOpen.delete(t.id)},true);
-$('#app').addEventListener('change',e=>{const t=e.target;if(t.id=='rnd')setup.rnd=t.checked;if(t.id=='mix')setup.mix=t.checked;
+$('#app').addEventListener('change',e=>{const t=e.target;if(t.id=='statp'){statP=t.value;render();return}if(t.id=='rnd')setup.rnd=t.checked;if(t.id=='mix')setup.mix=t.checked;
   if(t.dataset.sh){t.checked?shOn.add(t.dataset.sh):shOn.delete(t.dataset.sh);render()}
     if(t.dataset.sp!=null){t.checked?shOff.delete(t.dataset.sp):shOff.add(t.dataset.sp);render()}
   if(t.dataset.sel!=null){const i=+t.dataset.sel;setup.names[i]=t.value=='__new'?'':t.value;render();if(t.value=='__new'){const f=document.querySelector(`.names input[data-i="${i}"]`);f&&f.focus()}}});
@@ -838,6 +872,8 @@ document.addEventListener('click',e=>{
   else if(a=='trgo')trStart();
   else if(a=='trgo2'){const T=S.tr;start(T.plan[0].g,T.plan[0].o,[T.n],{...T,i:0,res:[]})}
   else if(a=='trnext'){const T=S.tr;T.i++;const it=T.plan[T.i];start(it.g,it.o,[T.n],T)}
+  else if(a=='stab'){statTab=d.v;render()}
+  else if(a=='heatn'){heatN=+d.v;render()}
   else if(a=='mode'){mode=d.v;ls.set('fl-mode',mode);render()}
   else if(a=='mic'){micOn=!micOn;ls.set('fl-mic',micOn);micMsg='';if(!micOn)micStop();render()}
   else if(a=='voix'){voix=!voix;ls.set('fl-voix',voix);if(voix)dire('Voix activée');else try{speechSynthesis.cancel()}catch(e){}render()}
