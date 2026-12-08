@@ -82,7 +82,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 /* partie */
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.bar h2{font-size:26px;margin:0}.bar h2 .gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212;padding:0 7px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bar h2 .dim{opacity:.45}.vx{min-height:36px;padding:2px 10px;font-size:18px;background:var(--soft)}
+.bar h2{font-size:clamp(19px,5.6vw,26px);margin:0;flex:1 1 auto;min-width:0}.bar .vx{padding:2px 8px}.bar h2 .gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212;padding:0 7px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bar h2 .dim{opacity:.45}.vx{min-height:36px;padding:2px 10px;font-size:18px;background:var(--soft)}.vx.mic{opacity:.5;filter:grayscale(1)}.vx.mic.on{opacity:1;filter:none;background:var(--grn)}.micl{background:#e8f3ec;border:1px solid #178a3e;color:#0f5c29;border-radius:10px;padding:6px 10px;margin:-4px 0 10px;font-size:14px}
 .tag{background:var(--soft);border-radius:99px;padding:2px 10px;font-size:14px;font-weight:600}
 .pl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pc{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:4px 10px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}.pc .num{grid-column:2;grid-row:1/span 3;text-align:right}
@@ -420,7 +420,74 @@ const FEM=/am[eé]lie|audrey|aur[eé]lie|marie|virginie|julie|hortense|l[eé]a|d
 function frVoices(){try{return speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang))}catch(e){return[]}}
 function pickVoice(){const vs=frVoices();return vs.find(v=>/thomas/i.test(v.name))||vs.find(v=>/fr-FR/i.test(v.lang))||vs[0]||null}
 try{speechSynthesis.onvoiceschanged=()=>{vF=pickVoice();0}}catch(e){}
-function dire(t,force){if(!voix&&!force)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);vF=pickVoice()||vF;if(vF){u.voice=vF;u.lang=vF.lang}else u.lang='fr-FR';u.rate=0.95;u.pitch=1;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+/* ---------- micro : dire les points à voix haute ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let micOn=ls.get('fl-mic',false),micRec=null,micMsg='',micMute=0;
+const NUMW={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vin:20,vins:20,vint:20};
+function micParse(txt){
+  let t=' '+txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;:!?'’]/g,' ')+' ';
+  t=t.replace(/ dix (sept|huit|neuf) /g,(m,a)=>' '+(10+NUMW[a])+' ').replace(/ vingt (et )?cinq /g,' 25 ').replace(/ ([td]) ?(\d{1,2}) /g,(m,l,n)=>(l=='t'?' triple ':' double ')+n+' ').replace(/ ([td])(\d{1,2}) /g,(m,l,n)=>(l=='t'?' triple ':' double ')+n+' ');
+  const w=t.trim().split(/\s+/).filter(Boolean),out=[];let m=1,cmd=null;
+  const isNum=x=>x!==undefined&&(/^\d+$/.test(x)||NUMW[x]!==undefined||/^(triple|double|simple|bull|bulle|centre|cinquante)$/.test(x));
+  for(let i=0;i<w.length;i++){const x=w[i];
+    if(/^(triple|triples|tripl|treble)$/.test(x)){m=3;continue}
+    if(/^(double|doubles|doublet)$/.test(x)){m=2;continue}
+    if(/^(simple|single)$/.test(x)){m=1;continue}
+    if(/^(rate|ratee|zero|dehors|manque|loupe|out)$/.test(x)){out.push([0,1]);m=1;continue}
+    if(/^(bull|bulle|boule|bul)$/.test(x)){out.push([25,m==2?2:1]);m=1;continue}
+    if(/^(centre|cinquante|50)$/.test(x)){out.push([25,2]);m=1;continue}
+    if(/^(annule|annuler|annulez|efface|effacer|retour)$/.test(x)){cmd='undo';continue}
+    if(/^(suivant|suivante|passe|passer)$/.test(x)){cmd='end';continue}
+    if((x=='un'||x=='une')&&isNum(w[i+1]))continue;
+    const n=/^\d+$/.test(x)?+x:NUMW[x];if(n===undefined)continue;
+    if(n==25){out.push([25,m==2?2:1]);m=1;continue}
+    if(n>=1&&n<=20){out.push([n,m]);m=1}}
+  return{darts:out,cmd}}
+function micHint(){return S&&S.g=='x01'?'Dis le total du tour (ex. « soixante ») ou les fléchettes (« triple vingt », « raté »…). « Annuler » pour corriger.':'Dis les fléchettes : « triple vingt », « double seize », « bull », « raté »… « Annuler » pour corriger.'}
+function micShow(){const e=document.getElementById('micmsg');if(e)e.textContent='🎤 '+(micMsg||micHint())}
+function micTotal(txt){
+  let t=' '+txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;:!?'’]/g,' ')+' ';
+  if(/ (triple|triples|tripl|treble|double|doubles|simple|single|rate|ratee|bull|bulle|boule|centre|annule|annuler|annulez|efface|retour|suivant|passe|dehors|manque) /.test(t)||/ [td] ?\d/.test(t))return null;
+  t=t.replace(/ quatre vingts? /g,' 80 ');
+  const W={...NUMW,trente:30,quarante:40,cinquante:50,soixante:60,cent:100,cents:100,zero:0};let n=0,f=false;
+  for(const x of t.trim().split(/\s+/)){if(/^\d+$/.test(x)){n+=+x;f=true}else if(W[x]!==undefined){n+=W[x];f=true}}
+  return f?n:null}
+function micCombo(N,fD,lD){const A=DS.map(([s,m])=>({s,m,v:s*m})),ok=(d,f)=>!f||d.m==2||(f==3&&d.m>=2);
+  for(let k=1;k<=3;k++){const rec=(pre,rem)=>{const i=pre.length;if(i==k)return rem==0?pre:null;
+      for(const d of A){if(d.v>rem)continue;if(i==0&&!ok(d,fD))continue;if(i==k-1&&(d.v!=rem||!ok(d,lD)))continue;const r=rec([...pre,d],rem-d.v);if(r)return r}return null};
+    const r=rec([],N);if(r)return r}return null}
+function micTurn(a,N){const p=S.P[S.cur];
+  if(N>180){micMsg='« '+a.trim()+' » → '+N+' : impossible en un tour';micShow();return}
+  const fin=N==p.sc,fD=p.in?0:2,lD=fin?(S.o.out=='1'?2:S.o.out=='2'?3:0):0;
+  let c=N==0?[]:(micCombo(N,fD,lD)||micCombo(N,0,0));
+  if(!c){micMsg='« '+a.trim()+' » → '+N+' : ce score est impossible avec 3 fléchettes';micShow();return}
+  c=c.map(d=>[d.s,d.m]);if(!fin)while(c.length<3)c.push([0,1]);
+  micMsg='« '+a.trim()+' » → '+N+' point'+(N>1?'s':'');const lg=S.log.length;
+  c.forEach(d=>{if(S&&!S.res&&S.P[S.cur]===p)throwD(d[0],d[1])});
+  if(S.log.length>lg||S.log[0]){S.log[0].t='🎤 '+N+' annoncé'}if(recap)recap.td=[];save();render()}
+function micApply(a,p){if(!S||S.res||view!='play')return;
+  if(S.g=='x01'&&!S.td.length){const N=micTotal(a);if(N!==null){micTurn(a,N);return}}
+  if(p.cmd=='undo'&&!p.darts.length){micMsg='« '+a.trim()+' » → annulé';undo();return}
+  const ds=p.darts.slice(0,3-S.td.length);micMsg='« '+a.trim()+' » → '+(ds.map(d=>lab({s:d[0],m:d[1]})).join(' · ')||'rien');
+  ds.forEach(d=>{if(S&&!S.res)throwD(d[0],d[1])});
+  if(p.cmd=='end'&&S&&!S.res&&S.td.length){H.push(JSON.stringify(S));S.msg='';endTurn();save();render()}
+  micShow()}
+function micStart(){
+  if(!SR){micOn=false;micMsg='';ls.set('fl-mic',false);alert('Le micro n’est pas disponible sur ce navigateur. Sur iPhone, essaie avec Safari ; sur Android, avec Chrome.');render();return}
+  if(micRec)return;const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=false;r.maxAlternatives=3;
+  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const R=e.results[i];if(!R.isFinal)continue;
+    if((window.speechSynthesis&&speechSynthesis.speaking)||Date.now()<micMute)continue;
+    const alts=[...R].map(x=>x.transcript);let best=null;for(const a of alts){const q=micParse(a);if(q.darts.length||q.cmd||(S&&S.g=='x01'&&!S.td.length&&micTotal(a)!==null)){best=[a,q];break}}
+    if(!best){micMsg='Pas compris : « '+alts[0].trim()+' »';micShow();continue}
+    micApply(best[0],best[1])}};
+  r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){micOn=false;ls.set('fl-mic',false);micRec=null;micMsg='';alert('Micro refusé : autorise le micro pour cette appli dans les réglages du téléphone.');render()}};
+  r.onend=()=>{if(micRec===r)micRec=null;if(micOn&&view=='play'&&S&&!S.res&&!document.hidden)setTimeout(()=>{if(!micRec)micStart()},300)};
+  try{r.start();micRec=r}catch(e){}}
+function micStop(){const r=micRec;micRec=null;if(r)try{r.onend=null;r.abort()}catch(e){}}
+function micSync(){if(micOn&&view=='play'&&S&&!S.res&&!document.hidden)micStart();else micStop()}
+document.addEventListener('visibilitychange',micSync);
+
+function dire(t,force){if(!voix&&!force)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);vF=pickVoice()||vF;if(vF){u.voice=vF;u.lang=vF.lang}else u.lang='fr-FR';u.rate=0.95;u.pitch=1;u.volume=1;micMute=Date.now()+4000;u.onend=()=>{micMute=Date.now()+500};speechSynthesis.speak(u)}catch(e){}}
 function annonce(note,p){const t=sum(S.td);
   if(S.res){const w=S.res.w.map(i=>S.P[i].n);dire(w.length?(w.length>1?'Égalité ! ':'Bravo ')+w.join(' et ')+(w.length>1?'':', tu as gagné !'):'Partie terminée');return}
   if(note=='bust'){dire('Bust… dommage');return}
@@ -517,7 +584,7 @@ function vPlay(){
   if(!S)return`<div class="empty"><svg viewBox="-200 -200 400 400">${board()}</svg><h2>Aucune partie en cours</h2><p class="mut">Choisis un jeu pour commencer.</p><button class="pri" data-a="nav" data-v="games">Choisir un jeu</button></div>`;
   const g=G[S.g],p=S.P[S.cur],R=g.R&&g.R(S),hot=g.hot?g.hot(S,p):null;
   const cards=g.table?g.table(S):`<div class="pl">${S.P.map((q,i)=>`<div class="pc ${i==S.cur&&!S.res?'cur':''} ${q.out?'out':''}"><div class="nm">${esc(q.n)}</div>${q.m?`<div class="sb">Lance : ${esc(who(q))}</div>`:''}<div class="num">${g.main(q,S)}</div><div class="sb">${esc(g.sub(q,S))}</div></div>`).join('')}</div>`;
-  let h=`<div class="bar"><h2>${S.g=='x01'&&S.o&&S.o.st?g.n.split(' / ').map(v=>v==String(S.o.st)?`<span class="gold">${v}</span>`:`<span class="dim">${v}</span>`).join(' / '):g.n}</h2><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
+  let h=`<div class="bar"><h2>${S.g=='x01'&&S.o&&S.o.st?g.n.split(' / ').map(v=>v==String(S.o.st)?`<span class="gold">${v}</span>`:`<span class="dim">${v}</span>`).join(' / '):g.n}</h2><button class="vx mic ${micOn?'on':''}" data-a="mic" aria-label="${micOn?'Couper':'Activer'} le micro" title="Dire les points au micro">🎤</button><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
   if(ask=='quit')h+=`<div class="card row"><b class="sp">Abandonner cette partie ?</b><button class="dan" data-a="quitok">Oui, abandonner</button><button data-a="quitno">Non</button></div>`;
   if(showRules)h+=`<div class="card rules"><b>Règle</b>${rulesBox(S.g)}</div>`;
   h+=cards;
@@ -530,6 +597,7 @@ function vPlay(){
   else h+=`<div class="now"><div class="hd1"><span class="who">À toi, ${esc(who(p))}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
    <div class="slots">${[0,1,2].map(i=>`<div>${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
    ${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
+  if(micOn)h+=`<div class="micl" id="micmsg">🎤 ${esc(micMsg||micHint())}</div>`;
   h+=`<div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button>${CAM_ON?`<button data-a="mode" data-v="cam" class="${mode=='cam'?'on':''}">📷 Caméra</button>`:''}</div>`;
   if(mode=='cam'){if(camMarks.length>S.td.length)camMarks.length=S.td.length;
     h+=`<div class="camw"><div class="cam" style="--z:${camZoom}">${camShot?`<img src="${camShot}" alt="Photo figée de la cible">`:`<video id="camv" playsinline muted autoplay></video>`}<svg id="camov" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Touche l'endroit où la fléchette est plantée">${camOverlay()}</svg>${camStep>=0?`<div class="camtip">${['Calage 1/3 : touche le centre de la cible','Calage 2/3 : touche le haut du double 20 (bord extérieur)','Calage 3/3 : touche le bord extérieur du double 6 (à droite)'][camStep]}</div>`:''}${camAuto&&!camShot&&camStep<0?`<div class="camst" id="camauto">${esc(aMsg||'Démarrage…')}</div>`:''}${camErr?`<div class="camerr">${esc(camErr)}<br><button data-a="camretry">Réessayer</button></div>`:''}</div>
@@ -651,7 +719,7 @@ function vStats(){
   <p>${ask=='reset'?`<button class="dan" data-a="resetok">Oui, effacer les stats de tous les joueurs</button> <button data-a="quitno">Annuler</button>`:`<button data-a="reset">Effacer toutes les statistiques</button>`}</p>`}
 
 function render(){
-  const a=$('#app');a.innerHTML=view=='setup'?vSetup():view=='play'?vPlay():view=='players'?vPlayers():view=='stats'?vStats():vGames();nav();camSync();
+  const a=$('#app');a.innerHTML=view=='setup'?vSetup():view=='play'?vPlay():view=='players'?vPlayers():view=='stats'?vStats():vGames();nav();camSync();micSync();
 }
 
 /* ---------- événements ---------- */
@@ -687,6 +755,7 @@ document.addEventListener('click',e=>{
   else if(a=='camauto'){camAuto=!camAuto;ls.set('fl-auto',camAuto);aRef=null;aState='armed';aMsg='';aRun();render()}
   else if(a=='camretry'){camErr='';render()}
   else if(a=='mode'){mode=d.v;ls.set('fl-mode',mode);render()}
+  else if(a=='mic'){micOn=!micOn;ls.set('fl-mic',micOn);micMsg='';if(!micOn)micStop();render()}
   else if(a=='voix'){voix=!voix;ls.set('fl-voix',voix);if(voix)dire('Voix activée');else try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vonoff'){voix=!voix;ls.set('fl-voix',voix);if(!voix)try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vtest'){dire('Soixante points. Bien joué !',true)}
