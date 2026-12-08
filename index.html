@@ -153,6 +153,7 @@ const sum=a=>a.reduce((x,d)=>x+d.v,0);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ---------- finitions X01 ---------- */
+const ZONES={haut:[5,20,1],bas:[17,3,19],gauche:[14,11,8],droite:[13,6,10]};
 const DS=[];for(let i=20;i>0;i--)DS.push([i,3]);for(let i=20;i>0;i--)DS.push([i,1]);DS.push([25,1]);DS.push([25,2]);for(let i=20;i>0;i--)DS.push([i,2]);
 function checkout(sc,n,master){
   if(sc>170||sc<2||n<1)return'';
@@ -323,6 +324,13 @@ t_prec:{tr:1,n:'Précision',d:'Une manche par numéro, simple, double et triple 
  rep:(S,p)=>[[(p.hit||0)+'/'+p.nd,'dans le bon numéro'],[p.t3||0,'triples'],[p.sh,'Shanghai']],
  te(S,p){if(p.k[1]&&p.k[2]&&p.k[3]){p.sc+=100;p.sh++;return'Shanghai ! +100'}},
  key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>p.sh?p.sh+' Shanghai':'',tgt:S=>'Vise le '+(+S.o.a+S.rnd-1),hot:S=>[+S.o.a+S.rnd-1]},
+t_zone:{tr:1,n:'Zone',d:'Seuls les triples et les doubles d’une zone de la cible comptent.',min:1,o:[],
+ r:['La zone du jour regroupe 3 numéros voisins : en haut 5-20-1, en bas 17-3-19, à gauche 14-11-8 ou à droite 13-6-10.','À chaque tour, on vise le numéro indiqué (on passe au suivant de la zone à chaque tour).','Seuls le triple (valeur ×3) et le double (valeur ×2) du numéro visé comptent. Le simple et le reste ne rapportent rien.','But : le plus de triples et de doubles possible, comme pour préparer les gros scores et les finitions.'],
+ init(S,p){p.sc=0;p.h3=0;p.h2=0},R:S=>+S.o.R,
+ dart(S,p,d){const Z=ZONES[S.o.z],n=Z[(S.rnd-1)%3];if(d.s==n&&d.m>=2){p.sc+=d.v;if(d.m==3)p.h3++;else p.h2++}},
+ key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>p.h3+' T · '+p.h2+' D',
+ rep:(S,p)=>[[p.h3+'/'+p.nd,'triples de la zone'],[p.h2+'/'+p.nd,'doubles de la zone'],[p.sc,'points']],
+ tgt:S=>'Zone '+S.o.z+' : triple ou double '+ZONES[S.o.z][(S.rnd-1)%3],hot:S=>[ZONES[S.o.z][(S.rnd-1)%3]]},
 t_fin:{tr:1,n:'Finitions',d:'Finir un score imposé sur un double, en un nombre de fléchettes limité.',min:1,o:[],
  r:['On part du score indiqué et on doit tomber pile à 0 en finissant sur un double, avec un nombre limité de fléchettes.','Réussi : on recommence avec 1 point de plus. Raté : on recommence le même score.','Bust (on passe sous 0 ou on reste à 1) : on revient au score du début du tour.','But : réussir le plus de finitions possible.'],
  init(S,p){p.sc=0;p.tg=+S.o.st;p.rem=p.tg;p.u=0;p.fl=0},
@@ -369,12 +377,13 @@ const mem=p=>{p.ms=p.ms||{};const w=who(p);return p.ms[w]||(p.ms[w]={nd:0,pts:0,
 /* ---------- entraînement du jour ---------- */
 let trDur=ls.get('fl-trdur',5);
 function trDay(){const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)}
-function trPlan(day,dur){const L=dur==10,t=[20,19,18][day%3],m=day%2?3:2,a=(day>>1)%2?15:10,f=(day>>1)%2?[61,6]:[121,9];
+function trPlan(day,dur){const L=dur==10,zn=['haut','bas','gauche','droite'][day%4],t=[20,19,18][day%3],m=day%2?3:2,a=(day>>1)%2?15:10,f=(day>>1)%2?[61,6]:[121,9];
   const P={sc:{g:'t_score',o:{t:String(t),R:L?'8':'4'},lbl:'Scoring T'+t,u:'points',why:(L?8:4)+' tours sur le triple '+t},
     to:{g:'t_tour',o:{m:String(m),R:L?'8':'5'},lbl:'Tour des '+(m==2?'doubles':'triples'),u:'cibles',why:(m==2?'D1 → D20 → centre':'T1 → T20')+' en '+(L?8:5)+' tours'},
     pr:{g:'t_prec',o:{a:String(a)},lbl:'Précision '+a+' à '+(a+5),u:'points',why:'6 manches, Shanghai = +100'},
+    zo:{g:'t_zone',o:{z:zn,R:L?'6':'4'},lbl:'Zone '+zn,u:'points',why:'triples et doubles du '+ZONES[zn].join('-')+' seulement, '+(L?6:4)+' tours'},
     fi:{g:'t_fin',o:{st:String(f[0]),u:String(f[1]),R:L?'6':'4'},lbl:'Finition '+f[0],u:'finitions',why:'finir '+f[0]+' en '+f[1]+' fléchettes max'}};
-  const l=L?[P.sc,P.to,P.pr,P.fi]:[P.sc,P.to,day%2?P.pr:P.fi];l.forEach(x=>x.id=x.g+':'+JSON.stringify(x.o));return l}
+  const l=L?[P.sc,P.to,P.zo,day%2?P.pr:P.fi]:[P.sc,P.zo,[P.to,P.pr,P.fi][day%3]];l.forEach(x=>x.id=x.g+':'+JSON.stringify(x.o));return l}
 function trBest(id,n){let b=null;ls.get('fl-train',[]).forEach(h=>{if(n&&h.n!=n)return;h.res.forEach(r=>{if(r.id==id&&(b==null||r.sc>b))b=r.sc})});return b}
 function trStreak(h,n){const days=new Set(h.filter(x=>!n||x.n==n).map(x=>x.day));let d=trDay(),k=0;if(!days.has(d))d--;while(days.has(d)){k++;d--}return k}
 function trMot(T){const r=T.res.filter(x=>x&&x.rec).length,st=trStreak(ls.get('fl-train',[]),T.n);
@@ -396,7 +405,7 @@ function vTrain(){const day=trDay(),plan=trPlan(day,trDur),h=ls.get('fl-train',[
 
 function start(g,o,names,tr){
   S={g,o,tr:tr||null,P:names.map(n=>Array.isArray(n)?{n:n.join(' & '),m:n,tk:0,nd:0}:{n,nd:0}),cur:0,rnd:1,td:[],res:null,msg:'',log:[],t0:Date.now()};
-  S.P.forEach((p,i)=>G[g].init(S,p,i));G[g].ts&&G[g].ts(S,S.P[0]);H=[];mul=1;view='play';showRules=false;ask='';save();render();
+  S.P.forEach((p,i)=>G[g].init(S,p,i));G[g].ts&&G[g].ts(S,S.P[0]);H=[];recap=null;camMarks=[];mul=1;view='play';showRules=false;ask='';save();render();
 }
 /* ---------- caméra ---------- */
 let camStream=null,camPend=false,camShot=null,camErr='',camStep=-1,camTmp=[],camMarks=[],camZoom=ls.get('fl-camz',1),camCal=ls.get('fl-cal',null);
