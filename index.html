@@ -139,7 +139,7 @@ nav.tb{border-top:4px solid var(--red)}
 .camtip,.camerr{position:absolute;left:8px;right:8px;top:8px;background:rgba(18,18,18,.88);color:#efe0bd;padding:8px 10px;border-radius:10px;font-size:14.5px;text-align:center;pointer-events:none}
 .camerr{top:auto;bottom:8px;background:rgba(208,32,42,.92);color:#fff;pointer-events:auto}.camerr button{margin-top:6px}
 .camst{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(23,138,62,.9);color:#fff;padding:6px 10px;border-radius:10px;font-size:14px;text-align:center;pointer-events:none}.camb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.camb button{flex:1 1 40%}.camb button.on{background:var(--grn);color:#fff}.camhelp{margin:8px 2px 0}
-</style></head><body>
+.trc{border:2px solid var(--grn);margin-bottom:14px}.trl{margin:10px 0;padding-left:22px;font-size:16px;line-height:1.45}.trc select{flex:1;min-width:0}.trc .row .pri{flex:2}.tag.gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212}</style></head><body>
 <header class="top"><div class="in"><svg id="logo" viewBox="-200 -200 400 400" aria-hidden="true"></svg><div><h1>Fléchettes</h1><p>Choisis un jeu, entre les joueurs, l'appli compte les points.</p></div></div></header>
 <main id="app"><p>Chargement…</p></main>
 <nav class="tb" id="nav"></nav>
@@ -302,7 +302,33 @@ score:{n:'Score maximum',d:'Additionner un maximum de points en un nombre de tou
  o:[{k:'R',l:'Nombre de tours',c:[['5','5 tours'],['8','8 tours'],['10','10 tours']],d:'8'}],
  r:['Chaque fléchette rapporte sa valeur (double ×2, triple ×3, bull 25, centre 50).','On additionne tout pendant le nombre de tours choisi.','Le plus gros total gagne. Idéal pour s’échauffer sur le triple 20.'],
  init(S,p){p.sc=0},R:S=>+S.o.R,dart(S,p,d){p.sc+=d.v},
- key:p=>p.sc,dir:'max',main:p=>p.sc,sub:()=>'',tgt:()=>'Vise le plus gros score (T20 = 60)'}
+ key:p=>p.sc,dir:'max',main:p=>p.sc,sub:()=>'',tgt:()=>'Vise le plus gros score (T20 = 60)'},
+/* ---------- exercices de l'entraînement (cachés de la liste des jeux) ---------- */
+t_score:{tr:1,n:'Scoring',d:'Aligner les gros scores sur un même numéro.',min:1,o:[],
+ r:['On vise toujours le même numéro, idéalement son triple (indiqué en haut).','Chaque fléchette dans ce numéro compte sa valeur : simple, double ×2, triple ×3. Ailleurs, elle ne compte pas.','But : la plus grosse moyenne par tour. Les pros s’échauffent ainsi avant chaque match.'],
+ init(S,p){p.sc=0;p.h=0},R:S=>+S.o.R,dart(S,p,d){if(d.s==+S.o.t){p.sc+=d.v;if(d.m==3)p.h++}},
+ key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>p.h+' triple'+(p.h>1?'s':''),tgt:S=>'Vise le triple '+S.o.t,hot:S=>[+S.o.t]},
+t_tour:{tr:1,n:'Tour des doubles',d:'Toucher les doubles (ou les triples) dans l’ordre.',min:1,o:[],
+ r:['On vise le 1, puis le 2… jusqu’au 20 (et le centre pour les doubles), dans l’anneau indiqué : doubles ou triples.','Tant que la cible n’est pas touchée, on reste dessus. Une fois touchée, on passe à la suivante, même au milieu du tour.','But : aller le plus loin possible dans le nombre de tours donné.'],
+ init(S,p){p.sc=0;p.t=1},R:S=>+S.o.R,
+ dart(S,p,d){const m=+S.o.m,t=p.t>20?25:p.t;if(d.s==t&&(d.m==m||(t==25&&d.m==2))){p.sc++;p.t++;if(p.t>(m==3?20:21)){S.res={w:[0]};return{end:1,msg:'Parcours complet !'}}}},
+ key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>'cibles touchées',
+ tgt:(S,p)=>p.t>20?'Vise le centre (50)':'Vise le '+(S.o.m=='3'?'triple ':'double ')+p.t,hot:(S,p)=>[p.t>20?25:p.t]},
+t_prec:{tr:1,n:'Précision',d:'Une manche par numéro, simple, double et triple comptent.',min:1,o:[],
+ r:['Manche 1 : on vise le premier numéro indiqué, manche 2 le suivant, etc. (6 manches).','Chaque fléchette dans le bon numéro compte sa valeur : simple, double ×2, triple ×3.','Simple + double + triple dans la même manche = Shanghai : 100 points de bonus.'],
+ init(S,p){p.sc=0;p.sh=0},R:()=>6,ts(S,p){p.k={}},
+ dart(S,p,d){const n=+S.o.a+S.rnd-1;if(d.s==n){p.sc+=d.v;p.k[d.m]=1}},
+ te(S,p){if(p.k[1]&&p.k[2]&&p.k[3]){p.sc+=100;p.sh++;return'Shanghai ! +100'}},
+ key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>p.sh?p.sh+' Shanghai':'',tgt:S=>'Vise le '+(+S.o.a+S.rnd-1),hot:S=>[+S.o.a+S.rnd-1]},
+t_fin:{tr:1,n:'Finitions',d:'Finir un score imposé sur un double, en un nombre de fléchettes limité.',min:1,o:[],
+ r:['On part du score indiqué et on doit tomber pile à 0 en finissant sur un double, avec un nombre limité de fléchettes.','Réussi : on recommence avec 1 point de plus. Raté : on recommence le même score.','Bust (on passe sous 0 ou on reste à 1) : on revient au score du début du tour.','But : réussir le plus de finitions possible.'],
+ init(S,p){p.sc=0;p.tg=+S.o.st;p.rem=p.tg;p.u=0},R:S=>+S.o.R,ts(S,p){p.ts=p.rem},
+ dart(S,p,d){const U=+S.o.u;p.u++;const r=p.rem-d.v;
+  if(r==0&&d.m==2){p.sc++;p.tg++;p.rem=p.tg;p.u=0;return{end:1,msg:'Réussi ! Suivant : '+p.tg,note:'réussi'}}
+  if(r<2){p.rem=p.ts;if(p.u>=U){p.rem=p.tg;p.u=0}return{end:1,msg:'Bust !',note:'bust'}}
+  p.rem=r;if(p.u>=U){p.rem=p.tg;p.u=0;return{end:1,msg:'Raté, on recommence '+p.tg,note:'raté'}}},
+ key:p=>p.sc,dir:'max',main:p=>p.sc,sub:p=>'réussies',
+ tgt:(S,p)=>'Finis '+p.tg+' · reste '+p.rem+' · '+(+S.o.u-p.u)+' fléchettes',hint:(S,p)=>{const c=checkout(p.rem,Math.min(3,+S.o.u-p.u),false);return c?'Conseil : '+c:''}}
 };
 
 for(const k of ['init','dart','key','dir','main','sub','tgt','hot','table'])G.tactics[k]=G.cricket[k];G.tactics.tgt=()=>'Vise 10 à 20 ou le bull';
@@ -336,8 +362,36 @@ function openSetup(g){const o={};G[g].o.forEach(x=>o[x.k]=x.d);const last=ls.get
 
 const who=p=>p.m?p.m[(p.tk||0)%p.m.length]:p.n;
 const mem=p=>{p.ms=p.ms||{};const w=who(p);return p.ms[w]||(p.ms[w]={nd:0,pts:0,dts:0,best:0,co:0})};
-function start(g,o,names){
-  S={g,o,P:names.map(n=>Array.isArray(n)?{n:n.join(' & '),m:n,tk:0,nd:0}:{n,nd:0}),cur:0,rnd:1,td:[],res:null,msg:'',log:[],t0:Date.now()};
+/* ---------- entraînement du jour ---------- */
+let trDur=ls.get('fl-trdur',5);
+function trDay(){const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)}
+function trPlan(day,dur){const L=dur==10,t=[20,19,18][day%3],m=day%2?3:2,a=(day>>1)%2?15:10,f=(day>>1)%2?[61,6]:[121,9];
+  const P={sc:{g:'t_score',o:{t:String(t),R:L?'8':'4'},lbl:'Scoring T'+t,u:'points',why:(L?8:4)+' tours sur le triple '+t},
+    to:{g:'t_tour',o:{m:String(m),R:L?'8':'5'},lbl:'Tour des '+(m==2?'doubles':'triples'),u:'cibles',why:(m==2?'D1 → D20 → centre':'T1 → T20')+' en '+(L?8:5)+' tours'},
+    pr:{g:'t_prec',o:{a:String(a)},lbl:'Précision '+a+' à '+(a+5),u:'points',why:'6 manches, Shanghai = +100'},
+    fi:{g:'t_fin',o:{st:String(f[0]),u:String(f[1]),R:L?'6':'4'},lbl:'Finition '+f[0],u:'finitions',why:'finir '+f[0]+' en '+f[1]+' fléchettes max'}};
+  const l=L?[P.sc,P.to,P.pr,P.fi]:[P.sc,P.to,day%2?P.pr:P.fi];l.forEach(x=>x.id=x.g+':'+JSON.stringify(x.o));return l}
+function trBest(id,n){let b=null;ls.get('fl-train',[]).forEach(h=>{if(n&&h.n!=n)return;h.res.forEach(r=>{if(r.id==id&&(b==null||r.sc>b))b=r.sc})});return b}
+function trStreak(h,n){const days=new Set(h.filter(x=>!n||x.n==n).map(x=>x.day));let d=trDay(),k=0;if(!days.has(d))d--;while(days.has(d)){k++;d--}return k}
+function trMot(T){const r=T.res.filter(x=>x&&x.rec).length,st=trStreak(ls.get('fl-train',[]),T.n);
+  return(r?r+' record'+(r>1?'s':'')+' battu'+(r>1?'s':'')+' aujourd’hui, bravo ! ':'Bien joué, la régularité paie. ')+(st>1?'🔥 '+st+' jours d’entraînement de suite.':'Reviens demain pour un nouveau programme.')}
+function trRecord(){const T=S.tr,it=T.plan[T.i],p=S.P[0],best=trBest(it.id,T.n);
+  T.res[T.i]={id:it.id,lbl:it.lbl,sc:p.sc,best,rec:best!=null&&p.sc>best};
+  if(T.i>=T.plan.length-1){const h=ls.get('fl-train',[]);S.trid=Date.now()+'';h.unshift({id:S.trid,at:Date.now(),day:T.day,dur:T.dur,n:T.n,res:T.res.map(x=>({id:x.id,lbl:x.lbl,sc:x.sc}))});ls.set('fl-train',h.slice(0,300))}}
+function trStart(){const sel=$('#trn'),n=(sel&&sel.value||'').trim()||'Moi';addRoster(n);ls.set('fl-trn',n);const day=trDay(),plan=trPlan(day,trDur);
+  start(plan[0].g,plan[0].o,[n],{day,dur:trDur,n,plan,i:0,res:[]});window.scrollTo(0,0)}
+function vTrain(){const day=trDay(),plan=trPlan(day,trDur),h=ls.get('fl-train',[]),n0=ls.get('fl-trn',roster[0]||'Moi'),names=[...new Set([n0,...roster])];
+  const st=trStreak(h,n0),done=h.some(x=>x.day==day&&x.n==n0);
+  return`<div class="card trc"><div class="row"><b class="sp" style="font-size:20px">🏋️ Entraînement du jour</b>${st?`<span class="tag">🔥 ${st} jour${st>1?'s':''}</span>`:''}${done?'<span class="tag" style="background:var(--grn);color:#fff">✓ fait</span>':''}</div>
+  <p class="mut sm" style="margin:2px 0 8px">Un programme qui change chaque jour, inspiré des routines des pros : scoring, doubles, précision et finitions. À faire seul, ${trDur} minutes environ.</p>
+  <div class="tabs seg">${[5,10].map(m=>`<button data-a="trdur" data-v="${m}" class="${trDur==m?'on':''}">${m} minutes</button>`).join('')}</div>
+  <ol class="trl">${plan.map(x=>{const b=trBest(x.id,n0);return`<li><b>${esc(x.lbl)}</b> <span class="mut sm">· ${esc(x.why)}${b!=null?` · record ${b}`:''}</span></li>`}).join('')}</ol>
+  <div class="row"><select id="trn" aria-label="Joueur">${names.map(x=>`<option ${x==n0?'selected':''}>${esc(x)}</option>`).join('')}</select><button class="pri sp" data-a="trgo">Commencer l’entraînement</button></div>
+  ${h.filter(x=>x.n==n0).length?`<details class="dd" style="margin-top:8px"><summary><span class="mut sm">Historique</span><b>${h.filter(x=>x.n==n0).length} entraînement${h.filter(x=>x.n==n0).length>1?'s':''}</b></summary><div class="ddl">${h.filter(x=>x.n==n0).slice(0,10).map(x=>`<div class="sm" style="padding:4px 0"><b>${new Date(x.at).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</b> · ${x.dur} min · ${x.res.map(r=>esc(r.lbl)+' '+r.sc).join(' · ')}</div>`).join('')}</div></details>`:''}
+  </div>`}
+
+function start(g,o,names,tr){
+  S={g,o,tr:tr||null,P:names.map(n=>Array.isArray(n)?{n:n.join(' & '),m:n,tk:0,nd:0}:{n,nd:0}),cur:0,rnd:1,td:[],res:null,msg:'',log:[],t0:Date.now()};
   S.P.forEach((p,i)=>G[g].init(S,p,i));G[g].ts&&G[g].ts(S,S.P[0]);H=[];mul=1;view='play';showRules=false;ask='';save();render();
 }
 /* ---------- caméra ---------- */
@@ -443,7 +497,7 @@ function micParse(txt){
     if(n==25){out.push([25,m==2?2:1]);m=1;continue}
     if(n>=1&&n<=20){out.push([n,m]);m=1}}
   return{darts:out,cmd}}
-function micHint(){return S&&S.g=='x01'?'Dis le total du tour (ex. « soixante ») ou les fléchettes (« triple vingt », « raté »…). « Annuler » pour corriger.':'Dis les fléchettes : « triple vingt », « double seize », « bull », « raté »… « Annuler » pour corriger.'}
+function micHint(){return'Dis chaque fléchette : « triple vingt », « vingt », « double seize », « bull », « raté »… L’appli fait le total. « Annuler » pour corriger.'}
 function micShow(){const e=document.getElementById('micmsg');if(e)e.textContent='🎤 '+(micMsg||micHint())}
 function micTotal(txt){
   let t=' '+txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;:!?'’]/g,' ')+' ';
@@ -466,7 +520,6 @@ function micTurn(a,N){const p=S.P[S.cur];
   c.forEach(d=>{if(S&&!S.res&&S.P[S.cur]===p)throwD(d[0],d[1])});
   if(S.log.length>lg||S.log[0]){S.log[0].t='🎤 '+N+' annoncé'}if(recap)recap.td=[];save();render()}
 function micApply(a,p){if(!S||S.res||view!='play')return;
-  if(S.g=='x01'&&!S.td.length){const N=micTotal(a);if(N!==null){micTurn(a,N);return}}
   if(p.cmd=='undo'&&!p.darts.length){micMsg='« '+a.trim()+' » → annulé';undo();return}
   const ds=p.darts.slice(0,3-S.td.length);micMsg='« '+a.trim()+' » → '+(ds.map(d=>lab({s:d[0],m:d[1]})).join(' · ')||'rien');
   ds.forEach(d=>{if(S&&!S.res)throwD(d[0],d[1])});
@@ -477,7 +530,7 @@ function micStart(){
   if(micRec)return;const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=false;r.maxAlternatives=3;
   r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const R=e.results[i];if(!R.isFinal)continue;
     if((window.speechSynthesis&&speechSynthesis.speaking)||Date.now()<micMute)continue;
-    const alts=[...R].map(x=>x.transcript);let best=null;for(const a of alts){const q=micParse(a);if(q.darts.length||q.cmd||(S&&S.g=='x01'&&!S.td.length&&micTotal(a)!==null)){best=[a,q];break}}
+    const alts=[...R].map(x=>x.transcript);let best=null;for(const a of alts){const q=micParse(a);if(q.darts.length||q.cmd){best=[a,q];break}}
     if(!best){micMsg='Pas compris : « '+alts[0].trim()+' »';micShow();continue}
     micApply(best[0],best[1])}};
   r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){micOn=false;ls.set('fl-mic',false);micRec=null;micMsg='';alert('Micro refusé : autorise le micro pour cette appli dans les réglages du téléphone.');render()}};
@@ -489,6 +542,7 @@ document.addEventListener('visibilitychange',micSync);
 
 function dire(t,force){if(!voix&&!force)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);vF=pickVoice()||vF;if(vF){u.voice=vF;u.lang=vF.lang}else u.lang='fr-FR';u.rate=0.95;u.pitch=1;u.volume=1;micMute=Date.now()+4000;u.onend=()=>{micMute=Date.now()+500};speechSynthesis.speak(u)}catch(e){}}
 function annonce(note,p){const t=sum(S.td);
+  if(S.res&&S.tr){const it=S.tr.plan[S.tr.i];dire('Exercice terminé : '+S.P[0].sc+' '+it.u);return}
   if(S.res){const w=S.res.w.map(i=>S.P[i].n);dire(w.length?(w.length>1?'Égalité ! ':'Bravo ')+w.join(' et ')+(w.length>1?'':', tu as gagné !'):'Partie terminée');return}
   if(note=='bust'){dire('Bust… dommage');return}
   dire(t==180?'Cent quatre-vingts !':t==0?'Zéro point':t+(t>1?' points':' point'))}
@@ -518,11 +572,12 @@ function fmtSc(g,p){const n=v=>v>1?'s':'';switch(g){
   case'dragon':return Math.min(p.t,13)+'/13 cibles';
   default:return p.sc+' pt'+n(p.sc)}}
 function record(){
+  if(S.tr){trRecord();return}
   const g=G[S.g];S.rid=Date.now()+''+Math.random().toString(36).slice(2,6);
   stats.unshift({id:S.rid,at:Date.now(),g:S.g,lbl:S.g=='x01'?S.o.st:g.n,pl:S.P.flatMap((p,i)=>(p.m||[p.n]).map(n=>{const ms=(p.ms||{})[n]||{nd:0,pts:0,dts:0,best:0,co:0};return{n,t:p.m?p.n:'',w:S.res.w.includes(i),nd:ms.nd,sc:fmtSc(S.g,p),x:S.g=='x01'?{pts:ms.pts,dts:ms.dts,best:ms.best,co:ms.co}:null}}))});
   stats=stats.slice(0,500);ls.set('fl-stats',stats);
 }
-function undo(){if(!H.length)return;if(S.res&&S.rid){stats=stats.filter(r=>r.id!=S.rid);ls.set('fl-stats',stats)}S=JSON.parse(H.pop());recap=null;mul=1;save();render()}
+function undo(){if(!H.length)return;if(S.res&&S.trid){ls.set('fl-train',ls.get('fl-train',[]).filter(r=>r.id!=S.trid))}if(S.res&&S.rid){stats=stats.filter(r=>r.id!=S.rid);ls.set('fl-stats',stats)}S=JSON.parse(H.pop());recap=null;mul=1;save();render()}
 
 /* ---------- vues ---------- */
 const IC={
@@ -535,8 +590,8 @@ function nav(){const t=[['games','Jeux'],['play','Partie'],['players','Joueurs']
 
 function vGames(){
   const cur=S&&!S.res?`<div class="card row"><div class="sp"><b>Partie en cours</b><div class="mut sm">${esc(G[S.g].n)} · ${S.P.map(p=>esc(p.n)).join(', ')}</div></div><button class="pri" data-a="nav" data-v="play">Reprendre</button></div>`:'';
-  return`${cur}<h2>Choisis ton jeu</h2><p class="mut">Touche un jeu pour lire sa règle, régler les options et entrer les joueurs.</p>
-  <div class="grid">${Object.entries(G).map(([k,g])=>`<button class="gc" data-a="pick" data-g="${k}"><b>${g.n}</b><span>${g.d}</span><span>${g.min>1?g.min+' joueurs minimum':'1 à 8 joueurs'}</span></button>`).join('')}</div>`}
+  return`${cur}<h2>Choisis ton jeu</h2>${vTrain()}<p class="mut">Touche un jeu pour lire sa règle, régler les options et entrer les joueurs.</p>
+  <div class="grid">${Object.entries(G).filter(([k,g])=>!g.tr).map(([k,g])=>`<button class="gc" data-a="pick" data-g="${k}"><b>${g.n}</b><span>${g.d}</span><span>${g.min>1?g.min+' joueurs minimum':'1 à 8 joueurs'}</span></button>`).join('')}</div>`}
 
 function rulesHTML(g){return`<ul>${G[g].r.map(x=>`<li>${x}</li>`).join('')}</ul>`}
 const EXP={
@@ -584,16 +639,21 @@ function vPlay(){
   if(!S)return`<div class="empty"><svg viewBox="-200 -200 400 400">${board()}</svg><h2>Aucune partie en cours</h2><p class="mut">Choisis un jeu pour commencer.</p><button class="pri" data-a="nav" data-v="games">Choisir un jeu</button></div>`;
   const g=G[S.g],p=S.P[S.cur],R=g.R&&g.R(S),hot=g.hot?g.hot(S,p):null;
   const cards=g.table?g.table(S):`<div class="pl">${S.P.map((q,i)=>`<div class="pc ${i==S.cur&&!S.res?'cur':''} ${q.out?'out':''}"><div class="nm">${esc(q.n)}</div>${q.m?`<div class="sb">Lance : ${esc(who(q))}</div>`:''}<div class="num">${g.main(q,S)}</div><div class="sb">${esc(g.sub(q,S))}</div></div>`).join('')}</div>`;
-  let h=`<div class="bar"><h2>${S.g=='x01'&&S.o&&S.o.st?g.n.split(' / ').map(v=>v==String(S.o.st)?`<span class="gold">${v}</span>`:`<span class="dim">${v}</span>`).join(' / '):g.n}</h2><button class="vx mic ${micOn?'on':''}" data-a="mic" aria-label="${micOn?'Couper':'Activer'} le micro" title="Dire les points au micro">🎤</button><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
+  let h=`<div class="bar"><h2>${S.tr?`<span class="dim">${S.tr.i+1}/${S.tr.plan.length}</span> ${esc(S.tr.plan[S.tr.i].lbl)}`:S.g=='x01'&&S.o&&S.o.st?g.n.split(' / ').map(v=>v==String(S.o.st)?`<span class="gold">${v}</span>`:`<span class="dim">${v}</span>`).join(' / '):g.n}</h2><button class="vx mic ${micOn?'on':''}" data-a="mic" aria-label="${micOn?'Couper':'Activer'} le micro" title="Dire les points au micro">🎤</button><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
   if(ask=='quit')h+=`<div class="card row"><b class="sp">Abandonner cette partie ?</b><button class="dan" data-a="quitok">Oui, abandonner</button><button data-a="quitno">Non</button></div>`;
   if(showRules)h+=`<div class="card rules"><b>Règle</b>${rulesBox(S.g)}</div>`;
   h+=cards;
+  if(S.res&&S.tr){const T=S.tr,it=T.plan[T.i],r=T.res[T.i]||{sc:S.P[0].sc},last=T.i>=T.plan.length-1;
+    return h+`<div class="end"><h2>${esc(it.lbl)} : ${r.sc} ${it.u}</h2>${r.rec?'<p><span class="tag gold">🏅 Nouveau record !</span></p>':r.best!=null?`<p class="mut">Ton record : ${r.best} ${it.u}</p>`:'<p class="mut">Premier essai : c’est ton record à battre.</p>'}
+    ${last?`<div class="card"><h3 style="margin-top:0">Bilan du jour</h3><ul class="trl">${T.plan.map((x,i)=>`<li><b>${esc(x.lbl)}</b> : ${(T.res[i]||{}).sc??'–'} ${x.u}${(T.res[i]||{}).rec?' 🏅':''}</li>`).join('')}</ul><p style="margin-bottom:0">${esc(trMot(T))}</p></div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-a="nav" data-v="games">Terminer</button><button data-a="trgo2">Recommencer</button></div>`
+    :`<div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-a="trnext">Exercice suivant : ${esc(T.plan[T.i+1].lbl)} ▶</button></div>`}</div>`}
   if(S.res){const rk=ranking(),wn=S.res.w.map(i=>esc(S.P[i].n)).join(' et ');
     return h+`<div class="end"><h2>${!S.res.w.length?'Partie terminée':S.res.w.length>1?'Égalité : '+wn:'Victoire de '+wn+' !'}${S.msg&&!/gagnée/.test(S.msg)?' <span class="tag">'+esc(S.msg)+'</span>':''}</h2>
     ${(()=>{const it=rk.map(({p})=>({n:p.n,v:S.g=='x01'?(p.sc===0?'Gagné':fmtSc('x01',p)):fmtSc(S.g,p),s:g.sub(p,S)}));const pi=it.map((x,i)=>({...x,v:S.g=='x01'?x.v:String(g.main(rk[i].p,S))}));return shareBtns(podText('Résultat de la partie : '+(S.g=='x01'?S.o.st:g.n),it),'Résultat fléchettes')+podium(pi)})()}
     <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-a="again">Rejouer</button><button data-a="nav" data-v="games">Autre jeu</button><button data-a="nav" data-v="stats">Statistiques</button></div></div>`}
   const hint=g.hint?g.hint(S,p):'';
-  if(recap&&!S.td.length&&Date.now()<recap.until)h+=`<div class="now rec"><div class="hd1"><span class="who">${esc(recap.n)}</span><span class="tg">Tour terminé · à ${esc(who(p))} ensuite</span></div><div class="slots">${[0,1,2].map(i=>`<div>${recap.td[i]?lab(recap.td[i]):''}</div>`).join('')}<div style="flex:.8">${recap.v}</div></div>${recap.x?`<div class="msg">${esc(recap.x)}</div>`:''}</div>`;
+  if(recap&&!S.td.length&&Date.now()<recap.until)h+=`<div class="now rec"><div class="hd1"><span class="who">${esc(recap.n)}</span><span class="tg">Tour terminé${S.P.length>1?` · à ${esc(who(p))} ensuite`:''}</span></div><div class="slots">${[0,1,2].map(i=>`<div>${recap.td[i]?lab(recap.td[i]):''}</div>`).join('')}<div style="flex:.8">${recap.v}</div></div>${recap.x?`<div class="msg">${esc(recap.x)}</div>`:''}</div>`;
   else h+=`<div class="now"><div class="hd1"><span class="who">À toi, ${esc(who(p))}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
    <div class="slots">${[0,1,2].map(i=>`<div>${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
    ${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
@@ -754,6 +814,10 @@ document.addEventListener('click',e=>{
   else if(a=='camz'){const z0=camZoom;camZoom=camZoom>=3?1:camZoom+1;ls.set('fl-camz',camZoom);if(camCal){const f=p=>[500+(p[0]-500)*camZoom/z0,500+(p[1]-500)*camZoom/z0];camCal={c:f(camCal.c),a:f(camCal.a),b:f(camCal.b)};ls.set('fl-cal',camCal)}render()}
   else if(a=='camauto'){camAuto=!camAuto;ls.set('fl-auto',camAuto);aRef=null;aState='armed';aMsg='';aRun();render()}
   else if(a=='camretry'){camErr='';render()}
+  else if(a=='trdur'){trDur=+d.v;ls.set('fl-trdur',trDur);render()}
+  else if(a=='trgo')trStart();
+  else if(a=='trgo2'){const T=S.tr;start(T.plan[0].g,T.plan[0].o,[T.n],{...T,i:0,res:[]})}
+  else if(a=='trnext'){const T=S.tr;T.i++;const it=T.plan[T.i];start(it.g,it.o,[T.n],T)}
   else if(a=='mode'){mode=d.v;ls.set('fl-mode',mode);render()}
   else if(a=='mic'){micOn=!micOn;ls.set('fl-mic',micOn);micMsg='';if(!micOn)micStop();render()}
   else if(a=='voix'){voix=!voix;ls.set('fl-voix',voix);if(voix)dire('Voix activée');else try{speechSynthesis.cancel()}catch(e){}render()}
