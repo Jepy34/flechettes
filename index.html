@@ -498,7 +498,7 @@ function pickVoice(){const vs=frVoices();return vs.find(v=>/thomas/i.test(v.name
 try{speechSynthesis.onvoiceschanged=()=>{vF=pickVoice();0}}catch(e){}
 /* ---------- micro : dire les points à voix haute ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let micOn=ls.get('fl-mic',false),micRec=null,micMsg='',micMute=0;
+let micDone={},micDeb=0,micOn=ls.get('fl-mic',false),micRec=null,micMsg='',micMute=0;
 const NUMW={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vin:20,vins:20,vint:20};
 function micParse(txt){
   let t=' '+txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;:!?'’]/g,' ')+' ';
@@ -549,14 +549,19 @@ function micApply(a,p){if(!S||S.res||view!='play')return;
   micShow()}
 function micStart(){
   if(!SR){micOn=false;micMsg='';ls.set('fl-mic',false);alert('Le micro n’est pas disponible sur ce navigateur. Sur iPhone, essaie avec Safari ; sur Android, avec Chrome.');render();return}
-  if(micRec)return;const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=false;r.maxAlternatives=3;
-  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const R=e.results[i];if(!R.isFinal)continue;
-    if((window.speechSynthesis&&speechSynthesis.speaking)||Date.now()<micMute)continue;
-    const alts=[...R].map(x=>x.transcript);let best=null;for(const a of alts){const q=micParse(a);if(q.darts.length||q.cmd){best=[a,q];break}}
-    if(!best){micMsg='Pas compris : « '+alts[0].trim()+' »';micShow();continue}
-    micApply(best[0],best[1])}};
+  if(micRec)return;const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;micDone={};
+  const go=(i,alts,fin)=>{if((window.speechSynthesis&&speechSynthesis.speaking)||Date.now()<micMute){if(fin)micDone[i]={n:99,c:1};return}
+    const st=micDone[i]||{n:0,c:0};let best=null;for(const a of alts){const q=micParse(a);if(q.darts.length||q.cmd){best=[a,q];break}}
+    if(!best){if(fin&&!st.n&&!st.c){micMsg='Pas compris : « '+alts[0].trim()+' »';micShow()}return}
+    const[a,q]=best,nd=q.darts.slice(st.n),cmd=st.c?null:q.cmd;micDone[i]={n:Math.max(st.n,q.darts.length),c:st.c||(q.cmd?1:0)};
+    if(nd.length||cmd)micApply(a,{darts:nd,cmd})};
+  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const R=e.results[i],alts=[...R].map(x=>x.transcript);
+    if(R.isFinal){clearTimeout(micDeb);go(i,alts,true);continue}
+    const ws=alts[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim().split(/[\s-]+/),w=ws.pop(),w2=ws.pop()||'';
+    if(/^(vingt|dix|soixante|quatre|triple|double|simple|un|une|annule|t|d)$/.test(w)&&!(w=='vingt'&&/^(triple|triples|t)$/.test(w2)))continue;
+    clearTimeout(micDeb);micDeb=setTimeout(()=>go(i,[alts[0]],false),250)}};
   r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){micOn=false;ls.set('fl-mic',false);micRec=null;micMsg='';alert('Micro refusé : autorise le micro pour cette appli dans les réglages du téléphone.');render()}};
-  r.onend=()=>{if(micRec===r)micRec=null;if(micOn&&view=='play'&&S&&!S.res&&!document.hidden)setTimeout(()=>{if(!micRec)micStart()},300)};
+  r.onend=()=>{if(micRec===r)micRec=null;if(micOn&&view=='play'&&S&&!S.res&&!document.hidden)setTimeout(()=>{if(!micRec)micStart()},100)};
   try{r.start();micRec=r}catch(e){}}
 function micStop(){const r=micRec;micRec=null;if(r)try{r.onend=null;r.abort()}catch(e){}}
 function micSync(){if(micOn&&view=='play'&&S&&!S.res&&!document.hidden)micStart();else micStop()}
