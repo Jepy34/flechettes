@@ -139,7 +139,7 @@ nav.tb{border-top:4px solid var(--red)}
 .camtip,.camerr{position:absolute;left:8px;right:8px;top:8px;background:rgba(18,18,18,.88);color:#efe0bd;padding:8px 10px;border-radius:10px;font-size:14.5px;text-align:center;pointer-events:none}
 .camerr{top:auto;bottom:8px;background:rgba(208,32,42,.92);color:#fff;pointer-events:auto}.camerr button{margin-top:6px}
 .camst{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(23,138,62,.9);color:#fff;padding:6px 10px;border-radius:10px;font-size:14px;text-align:center;pointer-events:none}.camb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.camb button{flex:1 1 40%}.camb button.on{background:var(--grn);color:#fff}.camhelp{margin:8px 2px 0}
-.trk{display:flex;gap:8px;margin:10px 0}.trk div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}.trk b{display:block;font:700 30px "Barlow Condensed";color:#1f5fbf}.trk span{font-size:13px;color:var(--mut)}.trc{border:2px solid var(--grn);margin-bottom:14px}.trl{margin:10px 0;padding-left:22px;font-size:16px;line-height:1.45}.trc select{flex:1;min-width:0}.trc .row .pri{flex:2}.tag.gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212}</style></head><body>
+.trleft{font-size:14px;color:#efe0bd;opacity:.9;background:rgba(31,95,191,.35);border-radius:7px;padding:3px 8px}.trk{display:flex;gap:8px;margin:10px 0}.trk div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}.trk b{display:block;font:700 30px "Barlow Condensed";color:#1f5fbf}.trk span{font-size:13px;color:var(--mut)}.trc{border:2px solid var(--grn);margin-bottom:14px}.trl{margin:10px 0;padding-left:22px;font-size:16px;line-height:1.45}.trc select{flex:1;min-width:0}.trc .row .pri{flex:2}.tag.gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212}</style></head><body>
 <header class="top"><div class="in"><svg id="logo" viewBox="-200 -200 400 400" aria-hidden="true"></svg><div><h1>Fléchettes</h1><p>Choisis un jeu, entre les joueurs, l'appli compte les points.</p></div></div></header>
 <main id="app"><p>Chargement…</p></main>
 <nav class="tb" id="nav"></nav>
@@ -391,6 +391,11 @@ function trMot(T){const r=T.res.filter(x=>x&&x.rec).length,st=trStreak(ls.get('f
 function trRecord(){const T=S.tr,it=T.plan[T.i],p=S.P[0],best=trBest(it.id,T.n);
   T.res[T.i]={id:it.id,lbl:it.lbl,sc:p.sc,best,rec:best!=null&&p.sc>best,rep:G[it.g].rep(S,p)};
   if(T.i>=T.plan.length-1){const h=ls.get('fl-train',[]);S.trid=Date.now()+'';h.unshift({id:S.trid,at:Date.now(),day:T.day,dur:T.dur,n:T.n,res:T.res.map(x=>({id:x.id,lbl:x.lbl,sc:x.sc}))});ls.set('fl-train',h.slice(0,300))}}
+function trLeft(S,p){const g=G[S.g],R=g.R(S),tl=R-S.rnd+1,dl=tl*3-S.td.length;let x='';
+  if(S.g=='t_tour'){const tot=S.o.m=='3'?20:21;x=' · encore '+(tot-p.sc)+' cible'+(tot-p.sc>1?'s':'')+' du parcours'}
+  else if(S.g=='t_fin')x=' · '+p.sc+' réussie'+(p.sc>1?'s':'');
+  else if(S.g=='t_zone'||S.g=='t_prec'){const n=S.g=='t_zone'?ZONES[S.o.z][(S.rnd-1)%3]:+S.o.a+S.rnd-1;x=' · numéro '+n}
+  return'Il reste '+tl+' tour'+(tl>1?'s':'')+' ('+dl+' fléchette'+(dl>1?'s':'')+')'+x}
 function trStart(){const sel=$('#trn'),n=(sel&&sel.value||'').trim()||'Moi';addRoster(n);ls.set('fl-trn',n);const day=trDay(),plan=trPlan(day,trDur);
   start(plan[0].g,plan[0].o,[n],{day,dur:trDur,n,plan,i:0,res:[]});window.scrollTo(0,0)}
 function vTrain(){const day=trDay(),plan=trPlan(day,trDur),h=ls.get('fl-train',[]),n0=ls.get('fl-trn',roster[0]||'Moi'),names=[...new Set([n0,...roster])];
@@ -557,8 +562,9 @@ function dire(t,force){if(!voix&&!force)return;try{speechSynthesis.cancel();cons
 function annonce(note,p){const t=sum(S.td);
   if(S.res&&S.tr){const it=S.tr.plan[S.tr.i];dire('Exercice terminé : '+S.P[0].sc+' '+it.u);return}
   if(S.res){const w=S.res.w.map(i=>S.P[i].n);dire(w.length?(w.length>1?'Égalité ! ':'Bravo ')+w.join(' et ')+(w.length>1?'':', tu as gagné !'):'Partie terminée');return}
-  if(note=='bust'){dire('Bust… dommage');return}
-  dire(t==180?'Cent quatre-vingts !':t==0?'Zéro point':t+(t>1?' points':' point'))}
+  if(note=='bust'&&!S.tr){dire('Bust… dommage');return}
+  let e='';if(S.tr){const R=G[S.g].R(S),l=R-S.rnd;e=l>0?'. Encore '+l+' tour'+(l>1?'s':''):'. Dernier tour terminé'}
+  dire((t==180?'Cent quatre-vingts !':t==0?'Zéro point':t+(t>1?' points':' point'))+e)}
 let recap=null,recapT=0;
 function endTurn(note){
   const g=G[S.g],p=S.P[S.cur];const n2=g.te&&g.te(S,p);
@@ -670,7 +676,7 @@ function vPlay(){
   if(recap&&!S.td.length&&Date.now()<recap.until)h+=`<div class="now rec"><div class="hd1"><span class="who">${S.P.length>1?esc(recap.n):'Tour terminé'}</span>${S.P.length>1?`<span class="tg">Tour terminé · à ${esc(who(p))} ensuite</span>`:''}</div><div class="slots">${[0,1,2].map(i=>`<div>${recap.td[i]?lab(recap.td[i]):''}</div>`).join('')}<div style="flex:.8">${recap.v}</div></div>${recap.x?`<div class="msg">${esc(recap.x)}</div>`:''}</div>`;
   else h+=`<div class="now"><div class="hd1"><span class="who">${S.P.length>1?`À toi, ${esc(who(p))}`:'À toi'}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
    <div class="slots">${[0,1,2].map(i=>`<div>${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
-   ${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
+   ${S.tr?`<div class="trleft">⏳ ${esc(trLeft(S,p))}</div>`:''}${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
   if(micOn)h+=`<div class="micl" id="micmsg">🎤 ${esc(micMsg||micHint())}</div>`;
   h+=`<div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button>${CAM_ON?`<button data-a="mode" data-v="cam" class="${mode=='cam'?'on':''}">📷 Caméra</button>`:''}</div>`;
   if(mode=='cam'){if(camMarks.length>S.td.length)camMarks.length=S.td.length;
