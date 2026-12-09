@@ -82,13 +82,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 /* partie */
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.bar h2{font-size:clamp(19px,5.6vw,26px);margin:0;flex:1 1 auto;min-width:0}.bar .vx{padding:2px 8px}.bar h2 .gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212;padding:0 7px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bar h2 .dim{opacity:.45}.vx{min-height:36px;padding:2px 10px;font-size:18px;background:var(--soft)}.vx.mic{opacity:.5;filter:grayscale(1)}.vx.mic.on{opacity:1;filter:none;background:var(--grn)}body.dict{padding-bottom:62px}#dictbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:30;gap:6px;padding:6px 10px;background:#121212;display:none}#dictbar input{flex:1;min-width:0;border-radius:10px;border:2px solid #178a3e;padding:8px 10px;background:#fbf5e6}#dictbar button{background:#178a3e;color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:700}.micl.err{background:#fde8e8;border-color:#d0202a;color:#8a1219}.vx.mic{position:relative}.vx.mic.on[data-st=listen],.vx.mic.on[data-st=hear]{background:#178a3e;box-shadow:0 0 0 0 rgba(23,138,62,.6);animation:mpulse 1.6s infinite}
-.vx.mic.on[data-st=hear]{background:#d0202a;animation-duration:.7s}.vx.mic.on[data-st=pause],.vx.mic.on[data-st=start]{background:#c99a1e}.vx.mic.on[data-st=err]{background:#d0202a;opacity:1;filter:none}
-@keyframes mpulse{0%{box-shadow:0 0 0 0 rgba(23,138,62,.55)}70%{box-shadow:0 0 0 10px rgba(23,138,62,0)}100%{box-shadow:0 0 0 0 rgba(23,138,62,0)}}
-.micl{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.mtx{flex:1;min-width:60%}.mst{font-weight:700;font-size:12.5px;padding:1px 8px;border-radius:20px;background:#178a3e;color:#fff;white-space:nowrap}.mst.hear{background:#d0202a}.mst.pause,.mst.start{background:#c99a1e}.mst.err{background:#8a1219}.mst.off{display:none}
-.mhelp{min-height:26px;width:26px;padding:0;border-radius:50%;background:#1f5fbf;color:#fff;font-weight:700}.mhl{flex-basis:100%;background:#fff;border-radius:8px;padding:6px 10px;color:#121212}.mhl ul{margin:4px 0 0;padding-left:18px}.mhl li{margin:3px 0}
-.slots div.fl{animation:sflash .7s ease-out}@keyframes sflash{0%{background:#ffd23f;color:#121212;transform:scale(1.12)}100%{}}
-.micl{background:#e8f3ec;border:1px solid #178a3e;color:#0f5c29;border-radius:10px;padding:6px 10px;margin:-4px 0 10px;font-size:14px}
+.bar h2{font-size:clamp(19px,5.6vw,26px);margin:0;flex:1 1 auto;min-width:0}.bar .vx{padding:2px 8px}.bar h2 .gold{background:linear-gradient(180deg,#f3d36b,#c99a1e);color:#121212;padding:0 7px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bar h2 .dim{opacity:.45}.vx{min-height:36px;padding:2px 10px;font-size:18px;background:var(--soft)}.vx.mic{opacity:.5;filter:grayscale(1)}.vx.mic.on{opacity:1;filter:none;background:var(--grn)}body.dict{padding-bottom:62px}#dictbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:30;gap:6px;padding:6px 10px;background:#121212;display:none}#dictbar input{flex:1;min-width:0;border-radius:10px;border:2px solid #178a3e;padding:8px 10px;background:#fbf5e6}#dictbar button{background:#178a3e;color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:700}.micl.err{background:#fde8e8;border-color:#d0202a;color:#8a1219}.micl{background:#e8f3ec;border:1px solid #178a3e;color:#0f5c29;border-radius:10px;padding:6px 10px;margin:-4px 0 10px;font-size:14px}
 .tag{background:var(--soft);border-radius:99px;padding:2px 10px;font-size:14px;font-weight:600}
 .pl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pc{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:4px 10px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}.pc .num{grid-column:2;grid-row:1/span 3;text-align:right}
@@ -505,87 +499,73 @@ try{speechSynthesis.onvoiceschanged=()=>{vF=pickVoice();0}}catch(e){}
 /* ---------- micro : dire les points à voix haute ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micDone={},micDeb=0,micFatal=false,micErr='',dictDone=0,dictT=0,dictC=0,micOn=ls.get('fl-mic',false),micRec=null,micMsg='',micMute=0;
-const NUMW={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,saint:5,sain:5,sein:5,six:6,sept:7,cette:7,set:7,huit:8,neuf:9,dix:10,onze:11,douze:12,douce:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vin:20,vins:20,vint:20,vain:20,vingts:20};
-const TENS={trente:30,quarante:40,soixante:60};
-let micState='off',micHelp=false,flashUntil=0,aCtx=null;
-function micNorm(t){return' '+t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[×*]/g,' x ').replace(/[-,.;:!?'’"()]/g,' ').replace(/\s+/g,' ').trim()+' '}
-/* valeur 21-60 qui ne correspond qu'à un seul triple ou double (ex. 57 = T19, 40 = D20) */
-function uniqVal(v){const c=[];for(let n=1;n<=20;n++){if(n*3==v)c.push([n,3]);if(n*2==v)c.push([n,2])}return v>20&&c.length==1?c[0]:null}
+const NUMW={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vin:20,vins:20,vint:20};
 function micParse(txt){
-  let t=micNorm(txt);
-  t=t.replace(/ (plein centre|oeil de boeuf|double bull|double bulle|bull s eye|bullseye|bulls eye|bull eye) /g,' cinquante ')
-     .replace(/ dix (sept|huit|neuf) /g,(m,a)=>' '+(10+NUMW[a])+' ').replace(/ (vingt|vin|vain) cinq /g,' 25 ')
-     .replace(/ (annule|annuler|annulez|efface|effacer) (tout|le tour|tout le tour) /g,' annuletout ').replace(/ recommence /g,' annuletout ')
-     .replace(/ (c est bon|joueur suivant|au suivant|tour suivant) /g,' suivant ').replace(/ a cote /g,' rate ');
-  for(let k=0;k<2;k++)t=t.replace(/ ([tds]) ?(\d{1,2}) /g,(m,l,n)=>({t:' triple ',d:' double ',s:' simple '}[l])+n+' ');
-  // « vingt fois trois », « 20 x 3 », « trois fois vingt »
-  const NW='(\\d{1,2}|'+Object.keys(NUMW).join('|')+')';
-  t=t.replace(new RegExp(' '+NW+' (fois|x) (deux|trois|2|3) ','g'),(m,n,f,k)=>' '+(/^(trois|3)$/.test(k)?'triple':'double')+' '+n+' ');
-  t=t.replace(new RegExp(' (deux|trois|2|3) (fois|x) '+NW+' ','g'),(m,k,f,n)=>' '+(/^(trois|3)$/.test(k)?'triple':'double')+' '+n+' ');
-  const w=t.trim().split(' ').filter(Boolean),out=[];let m=1,cmd=null,amb=0;
-  const isN=x=>x!==undefined&&(/^\d+$/.test(x)||NUMW[x]!==undefined||/^(triple|double|simple|bull|bulle|boule|centre|cinquante)$/.test(x));
+  let t=' '+txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;:!?'’]/g,' ')+' ';
+  t=t.replace(/ dix (sept|huit|neuf) /g,(m,a)=>' '+(10+NUMW[a])+' ').replace(/ vingt (et )?cinq /g,' 25 ').replace(/ ([td]) ?(\d{1,2}) /g,(m,l,n)=>(l=='t'?' triple ':' double ')+n+' ').replace(/ ([td])(\d{1,2}) /g,(m,l,n)=>(l=='t'?' triple ':' double ')+n+' ');
+  const w=t.trim().split(/\s+/).filter(Boolean),out=[];let m=1,cmd=null;
+  const isNum=x=>x!==undefined&&(/^\d+$/.test(x)||NUMW[x]!==undefined||/^(triple|double|simple|bull|bulle|centre|cinquante)$/.test(x));
   for(let i=0;i<w.length;i++){const x=w[i];
-    if(/^(triple|triples|tripler|triplet|trible|treble|tripl|trip|triplette)$/.test(x)){m=3;continue}
-    if(/^(double|doubles|doubler|doublet|doub|dub)$/.test(x)){m=2;continue}
-    if(/^(simple|simples|single|singles)$/.test(x)){m=1;continue}
-    if(/^(rate|ratee|rater|rates|zero|0|dehors|manque|manquee|loupe|loupee|rien|mur|out|nul|raté)$/.test(x)){out.push([0,1]);m=1;continue}
-    if(/^(bull|bulle|boule|bul|bulles|boules|bulls)$/.test(x)){out.push([25,m==2?2:1]);m=1;continue}
-    if(/^(centre|center|cinquante|50)$/.test(x)){if(x=='cinquante'&&NUMW[w[i+1]]>0&&NUMW[w[i+1]]<10){const u=uniqVal(50+NUMW[w[i+1]]);if(u){out.push(u);i++;m=1;continue}}out.push([25,2]);m=1;continue}
-    if(/^(annuletout)$/.test(x)){cmd='undoall';continue}
-    if(/^(annule|annuler|annulez|annulation|efface|effacer|retour|erreur|non|corrige|corriger|oups)$/.test(x)){cmd='undo';continue}
-    if(/^(suivant|suivante|passe|passer|next|termine|fini)$/.test(x)){cmd='end';continue}
-    if(TENS[x]){let v=TENS[x];const u2=NUMW[w[i+1]];if(u2>0&&u2<10){v+=u2;i++}const u=uniqVal(v);if(u){out.push(u);m=1}continue}
-    if((x=='un'||x=='une')&&isN(w[i+1]))continue;
+    if(/^(triple|triples|tripl|treble)$/.test(x)){m=3;continue}
+    if(/^(double|doubles|doublet)$/.test(x)){m=2;continue}
+    if(/^(simple|single)$/.test(x)){m=1;continue}
+    if(/^(rate|ratee|zero|dehors|manque|loupe|out)$/.test(x)){out.push([0,1]);m=1;continue}
+    if(/^(bull|bulle|boule|bul)$/.test(x)){out.push([25,m==2?2:1]);m=1;continue}
+    if(/^(centre|cinquante|50)$/.test(x)){out.push([25,2]);m=1;continue}
+    if(/^(annule|annuler|annulez|efface|effacer|retour)$/.test(x)){cmd='undo';continue}
+    if(/^(suivant|suivante|passe|passer)$/.test(x)){cmd='end';continue}
+    if((x=='un'||x=='une')&&isNum(w[i+1]))continue;
     const n=/^\d+$/.test(x)?+x:NUMW[x];if(n===undefined)continue;
     if(n==25){out.push([25,m==2?2:1]);m=1;continue}
-    if(n>=1&&n<=20){out.push([n,m]);m=1;continue}
-    const u=uniqVal(n);if(u&&m==1){out.push(u);continue}if(n<=60&&m==1)amb=n}
-  return{darts:out,cmd,amb}}
-function micHint(){return'Dis chaque fléchette : « triple vingt », « T19 », « vingt », « double seize », « bull », « cinquante », « raté ». « Non » ou « annule » corrige.'}
-function beep(ok){try{aCtx=aCtx||new (window.AudioContext||window.webkitAudioContext)();const o=aCtx.createOscillator(),g=aCtx.createGain();o.type='sine';o.frequency.value=ok?ok==2?660:988:220;g.gain.setValueAtTime(.0001,aCtx.currentTime);g.gain.exponentialRampToValueAtTime(.25,aCtx.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,aCtx.currentTime+(ok?.12:.3));o.connect(g).connect(aCtx.destination);o.start();o.stop(aCtx.currentTime+(ok?.13:.32))}catch(e){}
-  try{navigator.vibrate&&navigator.vibrate(ok?25:[60,40,60])}catch(e){}}
-function micSetState(st){if(micState==st)return;micState=st;const b=document.querySelector('.vx.mic');if(b){b.dataset.st=st}const c=document.getElementById('micst');if(c){c.className='mst '+st;c.textContent=MST[st]||''}}
-const MST={listen:'● À l’écoute',hear:'● J’entends…',pause:'⏸ Pause (voix)',err:'⚠ Micro en panne',start:'… Démarrage',off:''};
-function micShow(){const e=document.getElementById('micmsg');if(e){e.innerHTML=micLine();e.classList.toggle('err',!!micErr)}}
-function micLine(){return`<span id="micst" class="mst ${micState}">${MST[micState]||''}</span><span class="mtx">${micErr?'⚠️ '+esc(micErr):esc(micMsg||micHint())}</span><button class="mhelp" data-a="michelp" aria-label="Mots compris">?</button>${micHelp?`<div class="mhl"><b>Ce que tu peux dire</b><ul>
-<li><b>Une fléchette</b> : « vingt », « triple vingt », « T20 », « double seize », « D16 », « vingt fois trois », « soixante » (= T20), « cinquante-sept » (= T19)</li>
-<li><b>Le centre</b> : « bull » ou « vingt-cinq » (25), « cinquante », « centre » ou « plein centre » (50)</li>
-<li><b>Raté</b> : « raté », « zéro », « dehors », « à côté »</li>
-<li><b>Plusieurs d’un coup</b> : « triple vingt, vingt, cinq »</li>
-<li><b>Corriger</b> : « non » ou « annule » (dernière fléchette), « non, triple dix-neuf » (remplace), « annule tout » (tout le tour)</li>
-<li><b>Passer la main</b> : « suivant » ou « c’est bon »</li></ul></div>`:''}`}
-function micApply(a,p,fin){if(!S||S.res||view!='play')return;
-  if(p.cmd=='undoall'){let k=Math.max(1,S.td.length);while(k--&&H.length)undo();micMsg='« '+a.trim()+' » → tour effacé';beep(2);micShow();return}
-  if(p.cmd=='undo'){undo();if(!p.darts.length){micMsg='« '+a.trim()+' » → dernière fléchette annulée';beep(2);micShow();return}}
-  const ds=p.darts.slice(0,3-S.td.length);if(!ds.length&&p.cmd=='end'&&!S.td.length){micMsg='« '+a.trim()+' » → c’est déjà au tour de '+who(S.P[S.cur]);micShow();return}if(!ds.length&&p.cmd!='end'){micMsg='« '+a.trim()+' » → tour déjà complet';beep(0);micShow();return}
-  micMsg='« '+a.trim()+' » → '+(p.cmd=='undo'?'corrigé : ':'')+(ds.map(d=>lab({s:d[0],m:d[1]})).join(' · ')||'joueur suivant')+' ✓';flashUntil=Date.now()+700;
-  ds.forEach(d=>{if(S&&!S.res)throwD(d[0],d[1])});beep(1);
+    if(n>=1&&n<=20){out.push([n,m]);m=1}}
+  return{darts:out,cmd}}
+function micHint(){return'Dis chaque fléchette : « triple vingt », « vingt », « double seize », « bull », « raté »… L’appli fait le total. « Annuler » pour corriger.'}
+function micShow(){const e=document.getElementById('micmsg');if(e){e.textContent=(micErr?'⚠️ '+micErr:'🎤 '+(micMsg||micHint()));e.classList.toggle('err',!!micErr)}}
+function micTotal(txt){
+  let t=' '+txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;:!?'’]/g,' ')+' ';
+  if(/ (triple|triples|tripl|treble|double|doubles|simple|single|rate|ratee|bull|bulle|boule|centre|annule|annuler|annulez|efface|retour|suivant|passe|dehors|manque) /.test(t)||/ [td] ?\d/.test(t))return null;
+  t=t.replace(/ quatre vingts? /g,' 80 ');
+  const W={...NUMW,trente:30,quarante:40,cinquante:50,soixante:60,cent:100,cents:100,zero:0};let n=0,f=false;
+  for(const x of t.trim().split(/\s+/)){if(/^\d+$/.test(x)){n+=+x;f=true}else if(W[x]!==undefined){n+=W[x];f=true}}
+  return f?n:null}
+function micCombo(N,fD,lD){const A=DS.map(([s,m])=>({s,m,v:s*m})),ok=(d,f)=>!f||d.m==2||(f==3&&d.m>=2);
+  for(let k=1;k<=3;k++){const rec=(pre,rem)=>{const i=pre.length;if(i==k)return rem==0?pre:null;
+      for(const d of A){if(d.v>rem)continue;if(i==0&&!ok(d,fD))continue;if(i==k-1&&(d.v!=rem||!ok(d,lD)))continue;const r=rec([...pre,d],rem-d.v);if(r)return r}return null};
+    const r=rec([],N);if(r)return r}return null}
+function micTurn(a,N){const p=S.P[S.cur];
+  if(N>180){micMsg='« '+a.trim()+' » → '+N+' : impossible en un tour';micShow();return}
+  const fin=N==p.sc,fD=p.in?0:2,lD=fin?(S.o.out=='1'?2:S.o.out=='2'?3:0):0;
+  let c=N==0?[]:(micCombo(N,fD,lD)||micCombo(N,0,0));
+  if(!c){micMsg='« '+a.trim()+' » → '+N+' : ce score est impossible avec 3 fléchettes';micShow();return}
+  c=c.map(d=>[d.s,d.m]);if(!fin)while(c.length<3)c.push([0,1]);
+  micMsg='« '+a.trim()+' » → '+N+' point'+(N>1?'s':'');const lg=S.log.length;
+  c.forEach(d=>{if(S&&!S.res&&S.P[S.cur]===p)throwD(d[0],d[1])});
+  if(S.log.length>lg||S.log[0]){S.log[0].t='🎤 '+N+' annoncé'}if(recap)recap.td=[];save();render()}
+function micApply(a,p){if(!S||S.res||view!='play')return;
+  if(p.cmd=='undo'&&!p.darts.length){micMsg='« '+a.trim()+' » → annulé';undo();return}
+  const ds=p.darts.slice(0,3-S.td.length);micMsg='« '+a.trim()+' » → '+(ds.map(d=>lab({s:d[0],m:d[1]})).join(' · ')||'rien');
+  ds.forEach(d=>{if(S&&!S.res)throwD(d[0],d[1])});
   if(p.cmd=='end'&&S&&!S.res&&S.td.length){H.push(JSON.stringify(S));S.msg='';endTurn();save();render()}
   micShow()}
 function micStart(){
-  if(!SR||micFatal){if(!micFatal){micFatal=true;micErr='La reconnaissance vocale n’existe pas sur ce navigateur : utilise la dictée du clavier ci-dessous.';micSetState('err');micShow()}return}
-  if(micRec)return;const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=true;r.maxAlternatives=4;micDone={};micSetState('start');
-  const muted=()=>(window.speechSynthesis&&speechSynthesis.speaking)||Date.now()<micMute;
-  const go=(i,alts,fin)=>{if(muted()){if(fin)micDone[i]={n:99,c:1};return}
-    const st=micDone[i]||{n:0,c:0};let best=null;
-    for(const a of alts){const q=micParse(a);if(q.darts.length||q.cmd){if(!best||q.darts.length>best[1].darts.length&&!st.n)best=[a,q];if(fin)break}}
-    if(!best){if(fin&&!st.n&&!st.c){const am=micParse(alts[0]).amb,o=[];if(am)for(let n=1;n<=20;n++){if(n*3==am)o.push('« triple '+n+' »');if(n*2==am)o.push('« double '+n+' »')}micMsg=o.length>1?am+' peut être '+o.join(' ou ')+' : précise.':'Pas compris : « '+alts[0].trim()+' ». Redis-le, ou touche ? pour les mots.';beep(0);micShow()}return}
-    const[a,q]=best;if(q.cmd&&!fin)return;
-    const nd=q.darts.slice(st.c?q.darts.length:st.n),cmd=st.c?null:q.cmd;micDone[i]={n:Math.max(st.n,q.darts.length),c:st.c||(q.cmd?1:0)};
-    if(nd.length||cmd)micApply(a,{darts:nd,cmd},fin)};
+  if(!SR||micFatal){if(!micFatal){micFatal=true;micErr='La reconnaissance vocale n’existe pas sur ce navigateur : utilise la dictée du clavier ci-dessous.';micShow()}return}
+  if(micRec)return;const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;micDone={};
+  const go=(i,alts,fin)=>{if((window.speechSynthesis&&speechSynthesis.speaking)||Date.now()<micMute){if(fin)micDone[i]={n:99,c:1};return}
+    const st=micDone[i]||{n:0,c:0};let best=null;for(const a of alts){const q=micParse(a);if(q.darts.length||q.cmd){best=[a,q];break}}
+    if(!best){if(fin&&!st.n&&!st.c){micMsg='Pas compris : « '+alts[0].trim()+' »';micShow()}return}
+    const[a,q]=best,nd=q.darts.slice(st.n),cmd=st.c?null:q.cmd;micDone[i]={n:Math.max(st.n,q.darts.length),c:st.c||(q.cmd?1:0)};
+    if(nd.length||cmd)micApply(a,{darts:nd,cmd})};
   r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const R=e.results[i],alts=[...R].map(x=>x.transcript);
     if(R.isFinal){clearTimeout(micDeb);go(i,alts,true);continue}
-    const ws=micNorm(alts[0]).trim().split(' '),w=ws.pop(),w2=ws.pop()||'';
-    if(/^(vingt|vin|vain|dix|trente|quarante|cinquante|soixante|quatre|triple|double|simple|un|une|annule|non|t|d|s|fois|x|deux|trois)$/.test(w)&&!(w=='vingt'&&/^(triple|triples|t)$/.test(w2)))continue;
-    clearTimeout(micDeb);micDeb=setTimeout(()=>go(i,[alts[0]],false),220)}};
-  r.onstart=()=>{micErr='';micSetState(muted()?'pause':'listen');micShow()};
-  r.onspeechstart=()=>micSetState(muted()?'pause':'hear');r.onspeechend=()=>micSetState('listen');
+    const ws=alts[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim().split(/[\s-]+/),w=ws.pop(),w2=ws.pop()||'';
+    if(/^(vingt|dix|soixante|quatre|triple|double|simple|un|une|annule|t|d)$/.test(w)&&!(w=='vingt'&&/^(triple|triples|t)$/.test(w2)))continue;
+    clearTimeout(micDeb);micDeb=setTimeout(()=>go(i,[alts[0]],false),250)}};
+  r.onstart=()=>{micErr='';micShow()};
   r.onerror=e=>{const E={'not-allowed':'Micro refusé : autorise le micro pour cette appli dans les réglages, ou utilise la dictée du clavier ci-dessous.','service-not-allowed':'La reconnaissance vocale est bloquée ici (fréquent dans l’appli installée sur iPhone) : utilise la dictée du clavier ci-dessous.','network':'Pas de connexion : la reconnaissance vocale a besoin d’internet. Utilise la dictée du clavier ci-dessous.','audio-capture':'Aucun micro trouvé sur cet appareil.','language-not-supported':'Le français n’est pas disponible pour la reconnaissance vocale ici : utilise la dictée du clavier ci-dessous.'}[e.error];
-    if(E){micFatal=true;micErr=E;if(micRec===r)micRec=null;micSetState('err');micShow()}};
-  r.onend=()=>{if(micRec===r)micRec=null;if(!micFatal&&micOn&&view=='play'&&S&&!S.res&&!document.hidden){micSetState('start');setTimeout(()=>{if(!micRec)micStart()},100)}else if(!micFatal)micSetState('off')};
+    if(E){micFatal=true;micErr=E;if(micRec===r)micRec=null;micShow()}};
+  r.onend=()=>{if(micRec===r)micRec=null;if(!micFatal&&micOn&&view=='play'&&S&&!S.res&&!document.hidden)setTimeout(()=>{if(!micRec)micStart()},100)};
   try{r.start();micRec=r}catch(e){}}
-setInterval(()=>{if(micRec&&micState!='err'){const m=(window.speechSynthesis&&speechSynthesis.speaking)||Date.now()<micMute;if(m&&micState!='pause')micSetState('pause');else if(!m&&micState=='pause')micSetState('listen')}},300);
-function micStop(){const r=micRec;micRec=null;if(r)try{r.onend=null;r.abort()}catch(e){}if(!micFatal)micState='off'}
+function micStop(){const r=micRec;micRec=null;if(r)try{r.onend=null;r.abort()}catch(e){}}
 function dictSync(){let b=document.getElementById('dictbar');const on=micOn&&view=='play'&&S&&!S.res;
   if(!b){b=document.createElement('div');b.id='dictbar';b.innerHTML='<input id="dict" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="✍️ Touche ici, puis le 🎙️ du clavier pour dicter"><button id="dictx" aria-label="Fermer le clavier">OK</button>';document.body.appendChild(b);
     const inp=b.querySelector('#dict');inp.addEventListener('input',()=>{clearTimeout(dictT);clearTimeout(dictC);dictT=setTimeout(dictGo,450)});
@@ -699,7 +679,7 @@ function vPlay(){
   if(!S)return`<div class="empty"><svg viewBox="-200 -200 400 400">${board()}</svg><h2>Aucune partie en cours</h2><p class="mut">Choisis un jeu pour commencer.</p><button class="pri" data-a="nav" data-v="games">Choisir un jeu</button></div>`;
   const g=G[S.g],p=S.P[S.cur],R=g.R&&g.R(S),hot=g.hot?g.hot(S,p):null;
   const cards=g.table?g.table(S):`<div class="pl">${S.P.map((q,i)=>`<div class="pc ${i==S.cur&&!S.res?'cur':''} ${q.out?'out':''}"><div class="nm">${esc(q.n)}</div>${q.m?`<div class="sb">Lance : ${esc(who(q))}</div>`:''}<div class="num">${g.main(q,S)}</div><div class="sb">${esc(g.sub(q,S))}</div></div>`).join('')}</div>`;
-  let h=`<div class="bar"><h2>${S.tr?`<span class="dim">${S.tr.i+1}/${S.tr.plan.length}</span> ${esc(S.tr.plan[S.tr.i].lbl)}`:S.g=='x01'&&S.o&&S.o.st?g.n.split(' / ').map(v=>v==String(S.o.st)?`<span class="gold">${v}</span>`:`<span class="dim">${v}</span>`).join(' / '):g.n}</h2><button class="vx mic ${micOn?'on':''}" data-st="${micOn?micState:'off'}" data-a="mic" aria-label="${micOn?'Couper':'Activer'} le micro" title="Dire les points au micro">🎤</button><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
+  let h=`<div class="bar"><h2>${S.tr?`<span class="dim">${S.tr.i+1}/${S.tr.plan.length}</span> ${esc(S.tr.plan[S.tr.i].lbl)}`:S.g=='x01'&&S.o&&S.o.st?g.n.split(' / ').map(v=>v==String(S.o.st)?`<span class="gold">${v}</span>`:`<span class="dim">${v}</span>`).join(' / '):g.n}</h2><button class="vx mic ${micOn?'on':''}" data-a="mic" aria-label="${micOn?'Couper':'Activer'} le micro" title="Dire les points au micro">🎤</button><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
   if(ask=='quit')h+=`<div class="card row"><b class="sp">Abandonner cette partie ?</b><button class="dan" data-a="quitok">Oui, abandonner</button><button data-a="quitno">Non</button></div>`;
   if(showRules)h+=`<div class="card rules"><b>Règle</b>${rulesBox(S.g)}</div>`;
   h+=cards;
@@ -716,9 +696,9 @@ function vPlay(){
   const hint=g.hint?g.hint(S,p):'';
   if(recap&&!S.td.length&&Date.now()<recap.until)h+=`<div class="now rec"><div class="hd1"><span class="who">${S.P.length>1?esc(recap.n):'Tour terminé'}</span>${S.P.length>1?`<span class="tg">Tour terminé · à ${esc(who(p))} ensuite</span>`:''}</div><div class="slots">${[0,1,2].map(i=>`<div>${recap.td[i]?lab(recap.td[i]):''}</div>`).join('')}<div style="flex:.8">${recap.v}</div></div>${recap.x?`<div class="msg">${esc(recap.x)}</div>`:''}</div>`;
   else h+=`<div class="now"><div class="hd1"><span class="who">${S.P.length>1?`À toi, ${esc(who(p))}`:'À toi'}</span><span class="tg">${esc(g.tgt(S,p))}</span></div>${p.m?`<div class="sm" style="opacity:.8">Équipe ${esc(p.n)}</div>`:''}
-   <div class="slots">${[0,1,2].map(i=>`<div class="${i==S.td.length-1&&Date.now()<flashUntil?'fl':''}">${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
+   <div class="slots">${[0,1,2].map(i=>`<div>${S.td[i]?lab(S.td[i]):''}</div>`).join('')}<div style="flex:.8">${sum(S.td)}</div></div>
    ${S.tr?`<div class="trleft">⏳ ${esc(trLeft(S,p))}</div>`:''}${hint?`<div class="hint">${esc(hint)}</div>`:''}${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}</div>`;
-  if(micOn)h+=`<div class="micl${micErr?' err':''}" id="micmsg">${micLine()}</div>`;
+  if(micOn)h+=`<div class="micl${micErr?' err':''}" id="micmsg">${micErr?'⚠️ '+esc(micErr):'🎤 '+esc(micMsg||micHint())}</div>`;
   h+=`<div class="tabs seg"><button data-a="mode" data-v="pad" class="${mode=='pad'?'on':''}">Clavier</button><button data-a="mode" data-v="board" class="${mode=='board'?'on':''}">Cible</button>${CAM_ON?`<button data-a="mode" data-v="cam" class="${mode=='cam'?'on':''}">📷 Caméra</button>`:''}</div>`;
   if(mode=='cam'){if(camMarks.length>S.td.length)camMarks.length=S.td.length;
     h+=`<div class="camw"><div class="cam" style="--z:${camZoom}">${camShot?`<img src="${camShot}" alt="Photo figée de la cible">`:`<video id="camv" playsinline muted autoplay></video>`}<svg id="camov" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Touche l'endroit où la fléchette est plantée">${camOverlay()}</svg>${camStep>=0?`<div class="camtip">${['Calage 1/3 : touche le centre de la cible','Calage 2/3 : touche le haut du double 20 (bord extérieur)','Calage 3/3 : touche le bord extérieur du double 6 (à droite)'][camStep]}</div>`:''}${camAuto&&!camShot&&camStep<0?`<div class="camst" id="camauto">${esc(aMsg||'Démarrage…')}</div>`:''}${camErr?`<div class="camerr">${esc(camErr)}<br><button data-a="camretry">Réessayer</button></div>`:''}</div>
@@ -912,8 +892,7 @@ document.addEventListener('click',e=>{
   else if(a=='wkoff'){wkOff=Math.max(0,wkOff+ +d.v);render()}
   else if(a=='heatn'){heatN=+d.v;render()}
   else if(a=='mode'){mode=d.v;ls.set('fl-mode',mode);render()}
-  else if(a=='mic'){micOn=!micOn;ls.set('fl-mic',micOn);micMsg='';micFatal=false;micErr='';if(micOn)beep(2);if(!micOn)micStop();render()}
-  else if(a=='michelp'){micHelp=!micHelp;micShow()}
+  else if(a=='mic'){micOn=!micOn;ls.set('fl-mic',micOn);micMsg='';micFatal=false;micErr='';if(!micOn)micStop();render()}
   else if(a=='voix'){voix=!voix;ls.set('fl-voix',voix);if(voix)dire('Voix activée');else try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vonoff'){voix=!voix;ls.set('fl-voix',voix);if(!voix)try{speechSynthesis.cancel()}catch(e){}render()}
   else if(a=='vtest'){dire('Soixante points. Bien joué !',true)}
