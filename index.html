@@ -361,6 +361,7 @@ $('#logo').innerHTML=board();
 /* ---------- état ---------- */
 let S=ls.get('fl-game',null),H=ls.get('fl-hist',[]);
 let roster=ls.get('fl-roster',[]),stats=ls.get('fl-stats',[]);
+const MIC_ON=false; /* micro masqué à la demande de JP (10 déc.) : passer à true pour le remettre */
 const CAM_ON=false; /* mode Caméra masqué à la demande de JP : passer à true pour le remettre */
 let view=S&&!S.res?'play':'games',mode=ls.get('fl-mode','pad');if(mode=='cam'&&!CAM_ON)mode='pad';let mul=1,setup=null,showRules=false,ask='';
 const save=()=>{ls.set('fl-game',S);ls.set('fl-hist',H.slice(-60))};
@@ -498,7 +499,7 @@ function pickVoice(){const vs=frVoices();return vs.find(v=>/thomas/i.test(v.name
 try{speechSynthesis.onvoiceschanged=()=>{vF=pickVoice();0}}catch(e){}
 /* ---------- micro : dire les points à voix haute ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let micDone={},micDeb=0,micFatal=false,micErr='',dictDone=0,dictT=0,dictC=0,micOn=ls.get('fl-mic',false),micRec=null,micMsg='',micMute=0;
+let micDone={},micDeb=0,micFatal=false,micErr='',dictDone=0,dictT=0,dictC=0,micOn=MIC_ON&&ls.get('fl-mic',false),micRec=null,micMsg='',micMute=0;
 const NUMW={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vin:20,vins:20,vint:20};
 function micParse(txt){
   let t=' '+txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;:!?'’]/g,' ')+' ';
@@ -679,7 +680,7 @@ function vPlay(){
   if(!S)return`<div class="empty"><svg viewBox="-200 -200 400 400">${board()}</svg><h2>Aucune partie en cours</h2><p class="mut">Choisis un jeu pour commencer.</p><button class="pri" data-a="nav" data-v="games">Choisir un jeu</button></div>`;
   const g=G[S.g],p=S.P[S.cur],R=g.R&&g.R(S),hot=g.hot?g.hot(S,p):null;
   const cards=g.table?g.table(S):`<div class="pl">${S.P.map((q,i)=>`<div class="pc ${i==S.cur&&!S.res?'cur':''} ${q.out?'out':''}"><div class="nm">${esc(q.n)}</div>${q.m?`<div class="sb">Lance : ${esc(who(q))}</div>`:''}<div class="num">${g.main(q,S)}</div><div class="sb">${esc(g.sub(q,S))}</div></div>`).join('')}</div>`;
-  let h=`<div class="bar"><h2>${S.tr?`<span class="dim">${S.tr.i+1}/${S.tr.plan.length}</span> ${esc(S.tr.plan[S.tr.i].lbl)}`:S.g=='x01'&&S.o&&S.o.st?g.n.split(' / ').map(v=>v==String(S.o.st)?`<span class="gold">${v}</span>`:`<span class="dim">${v}</span>`).join(' / '):g.n}</h2><button class="vx mic ${micOn?'on':''}" data-a="mic" aria-label="${micOn?'Couper':'Activer'} le micro" title="Dire les points au micro">🎤</button><button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
+  let h=`<div class="bar"><h2>${S.tr?`<span class="dim">${S.tr.i+1}/${S.tr.plan.length}</span> ${esc(S.tr.plan[S.tr.i].lbl)}`:S.g=='x01'&&S.o&&S.o.st?g.n.split(' / ').map(v=>v==String(S.o.st)?`<span class="gold">${v}</span>`:`<span class="dim">${v}</span>`).join(' / '):g.n}</h2>${MIC_ON?`<button class="vx mic ${micOn?'on':''}" data-a="mic" aria-label="${micOn?'Couper':'Activer'} le micro" title="Dire les points au micro">🎤</button>`:''}<button class="vx" data-a="voix" aria-label="${voix?'Couper':'Activer'} la voix" title="Voix">${voix?'🔊':'🔇'}</button><span class="tag">${R?(S.g=='golf'?'Trou ':'Manche ')+S.rnd+'/'+R:'Tour '+S.rnd}</span></div><div class="tools"><button class="tb-k" data-a="undo" ${H.length?'':'disabled'}>↶ Annuler la dernière fléchette</button><button class="pri" data-a="end" ${S.res?'disabled':''}>Passe la main au suivant</button><button class="tb-b" data-a="rules">Règle</button><button class="tb-r" data-a="quit">Quitter</button></div>`;
   if(ask=='quit')h+=`<div class="card row"><b class="sp">Abandonner cette partie ?</b><button class="dan" data-a="quitok">Oui, abandonner</button><button data-a="quitno">Non</button></div>`;
   if(showRules)h+=`<div class="card rules"><b>Règle</b>${rulesBox(S.g)}</div>`;
   h+=cards;
